@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.1.4 -->
+<!-- reviewed: gage 0.2.0 -->
 
 <p align="center">
 <picture>
@@ -109,7 +109,8 @@ Gage needs Python 3.11 or later and git; nothing else.
 
 ```sh
 gage audit docs/                          # the docs under docs/
-gage audit --all                          # every tracked Markdown and MDX file
+gage audit --all                          # every tracked Markdown and MDX file but history docs
+gage audit --all --history                # changelogs and release notes too
 gage audit --exclude 'i18n/**' --all      # leave localized copies out
 gage audit --only 'runbooks/**' --all     # audit nothing else
 gage audit --plan --all                   # how many docs a run would read, then stop
@@ -124,6 +125,8 @@ gage check origin/main...HEAD             # a pull request against its target, f
 - Without a terminal attached, a whole-repository audit needs `--all` at any size; at a terminal it asks first when it would read more than 200 docs.
 - `audit` reads docs from the working tree, so uncommitted edits count. `check` reads the index or the commits it compares, so unstaged edits never decide a commit.
 - `check` also accepts `BASE..HEAD`, and a lone `BASE` (compared against HEAD).
+- Changelogs, release notes and `.changeset/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`).
+- A name is live wherever the repository ships it, bundled libraries included. Only a change to the repository's own code dates drift: vendored directories (`vendor/`, `node_modules/`, `third_party/`), lockfiles, and files `.gitattributes` marks `linguist-vendored` or `linguist-generated` never do. Docs inside vendored directories are not read unless you name a path inside one.
 
 ### Guard commits
 
@@ -154,7 +157,7 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 | --- | --- | --- |
 | Drifted | A name or path the code once had and no longer has. Gage names the commit that removed the name, or deleted or renamed the file. | Yes, when the change removes it or an added doc line cites it. |
 | Possibly built at runtime | The name left the code as a literal, but its parts remain, such as `tool_run` when the code now builds `f"tool_{verb}"`. Check it by hand. | No |
-| Never in this repository | No commit ever held it: another system's name, a user's config file, or a typo. | No; an added doc line naming one is listed as a warning. |
+| Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. | No; an added doc line naming one is listed as a warning. |
 | Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
 
 Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
