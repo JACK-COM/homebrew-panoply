@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.3.4 -->
+<!-- reviewed: gage 0.3.5 -->
 
 <p align="center">
 <picture>
@@ -117,6 +117,7 @@ gage audit --plan --all                   # how many docs a run would read, then
 gage audit --all --json                   # machine-readable findings
 gage audit --all --fail-on-drift          # exit 1 when anything drifted
 gage audit --all --noisy                  # also judge unmarked names in prose
+gage audit --all --unknown                # list names never in this repository, not just count them
 gage check                                # staged work against HEAD
 gage check origin/main...HEAD             # a pull request against its target, from their merge base
 gage scope                                # the rules that leave docs out, and what they leave out here
@@ -186,10 +187,13 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 | Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), or in a section whose heading says so ("## Removed features"), which cites it on purpose. The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
 | Bare name (check by hand) | The doc names a file or directory with no parent, such as `values.yaml`, and the only path by that name was deleted deep in the tree, where it may be another system's. One at the root or beside the doc counts as drifted. | No; a change deleting one is listed as a warning. |
 | Kept on a rewritten line (check by hand; `check` only) | The change removes a name and rewrites a doc line that already cited it, keeping the name, often on purpose because it is another system's (an option passed through to a library). A re-wrapped line, a new or moved doc, or a deleted file path still blocks. | No; listed as a warning. |
-| Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. | No; an added doc line naming one is listed as a warning. |
+| Never in this repository, though it names this repository's own package or directory (check by hand) | A dotted name rooted in the repository's own package that the package never had (`httpx.Mounts`), or a path missing under a directory that exists, unless `.gitignore` excludes it. Usually a doc error. | No; an added doc line naming one is listed as a warning. |
+| Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. A run counts these and `--unknown` lists them. A name the code never holds whole but builds from parts (a metric from a namespace and a name) is listed apart as probably live. | No; an added doc line naming one is listed as a warning. |
 | Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
 
-Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
+Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It also reads an mkdocstrings line (`::: package.Name`) as a citation. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
+
+Gage reads Markdown and MDX. A run names the reStructuredText and AsciiDoc docs it passed over, and never reports a clean result over docs it did not read.
 
 Names match by segment. `RetryPolicy.max_retries` counts as present when both `RetryPolicy` and `max_retries` occur in the code, together or apart. That keeps Gage free of language parsers, and it means a name moved to another class still reads as present.
 
