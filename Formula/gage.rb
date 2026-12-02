@@ -5,7 +5,7 @@ class Gage < Formula
   homepage "https://github.com/JACK-COM/gage"
   # scripts/release.sh in the gage repository sets url and sha256 at each release
   url "https://github.com/JACK-COM/gage/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "8f5f9fd103d240cc3b3e1f1f88249f46eece4817242a58a034c8aa9326866593"
   license "MIT"
 
   depends_on "python@3.14"
