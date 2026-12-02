@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.2.0 -->
+<!-- reviewed: gage 0.3.0 -->
 
 <p align="center">
 <picture>
@@ -157,6 +157,8 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 | --- | --- | --- |
 | Drifted | A name or path the code once had and no longer has. Gage names the commit that removed the name, or deleted or renamed the file. | Yes, when the change removes it or an added doc line cites it. |
 | Possibly built at runtime | The name left the code as a literal, but its parts remain, such as `tool_run` when the code now builds `f"tool_{verb}"`. Check it by hand. | No |
+| Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), which cites it on purpose. The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
+| Bare name (check by hand) | The doc names a file or directory with no parent, such as `values.yaml`, and the only path by that name was deleted deep in the tree, where it may be another system's. One at the root or beside the doc counts as drifted. | No; a change deleting one is listed as a warning. |
 | Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. | No; an added doc line naming one is listed as a warning. |
 | Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
 
