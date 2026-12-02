@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.4.0 -->
+<!-- reviewed: gage 0.4.1 -->
 
 <p align="center">
 <picture>
@@ -128,7 +128,7 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 - Without a terminal attached, a whole-repository audit needs `--all` at any size; at a terminal it asks first when it would read more than 200 docs.
 - `audit` reads docs from the working tree, so uncommitted edits count. `check` reads the index or the commits it compares, so unstaged edits never decide a commit.
 - `check` also accepts `BASE..HEAD`, and a lone `BASE` (compared against HEAD).
-- Changelogs, release notes, blogs and `.changeset/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`). To change which docs count as history, see [Choose what Gage reads](#choose-what-gage-reads).
+- Changelogs, release notes, blogs, deprecation timelines, What's New pages, and `.changeset/` and `NEWS.d/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`). To change which docs count as history, see [Choose what Gage reads](#choose-what-gage-reads).
 - A name is live wherever the repository ships it, bundled libraries included. Only a change to the repository's own code dates drift: vendored directories (`vendor/`, `node_modules/`, `third_party/`), lockfiles, and files `.gitattributes` marks `linguist-vendored` or `linguist-generated` never do. Nor does deleting a whole data file (JSON, YAML, TOML, CSV or text), since docs often define names that only such working files used; a key edited out of a data file that stays still does. Docs inside vendored directories are not read unless you name a path inside one.
 
 ### Choose what Gage reads
@@ -194,9 +194,11 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 
 Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It also reads an mkdocstrings line (`::: package.Name`) as a citation. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
 
-In reStructuredText, Gage reads autodoc and Python-domain directives (`.. autoclass:: pkg.Name`), code roles (`` :class:`~pkg.Name` ``, `` :meth:`title <pkg.Name.run>` ``) and double-backtick literals. Single-backtick text renders as italics, so only `--noisy` judges it. It skips code blocks, literal blocks after `::`, doctests, comments, grammar listings, other languages' domains, and roles naming another project through intersphinx (`` :class:`python:ssl.SSLContext` ``). A `.. deprecated::` or `.. versionremoved::` body is a removal note.
+In reStructuredText, Gage reads autodoc and Python-domain directives (`.. autoclass:: pkg.Name`), code roles (`` :class:`~pkg.Name` ``, `` :meth:`title <pkg.Name.run>` ``) and double-backtick literals. Single-backtick text renders as italics, and a role starting with `!` links nowhere, so only `--noisy` judges either. It skips code blocks, literal blocks after `::`, doctests, comments, grammar listings, other languages' domains, and roles naming another project through intersphinx (`` :class:`python:ssl.SSLContext` ``). A `.. deprecated::` or `.. versionremoved::` body is a removal note.
 
-Gage reads Markdown, MDX and reStructuredText (`.rst`). Both verbs name the AsciiDoc docs a run passed over, and never report a clean result over docs they did not read. A Sphinx project that keeps its sources under another suffix (`source_suffix = ".txt"`) is not read yet.
+Gage reads Markdown, MDX and reStructuredText (`.rst`). Both verbs name the AsciiDoc docs a run passed over, and never report a clean result over docs they did not read. Gage also reads the suffixes a Sphinx `conf.py` names for reStructuredText (`source_suffix = ".txt"`) under that file's directory, skipping its `exclude_patterns`. It parses `conf.py` and never runs it, so a computed `source_suffix` leaves only `.rst` read and the run says so on stderr.
+
+A name a doc defines in its own example (`def dictfetchall`, `class MultiEmailField`, a directive's parameters) is the doc's own, so citing it reports nothing unless the code has that name too.
 
 Names match by segment. `RetryPolicy.max_retries` counts as present when both `RetryPolicy` and `max_retries` occur in the code, together or apart. That keeps Gage free of language parsers, and it means a name moved to another class still reads as present.
 
