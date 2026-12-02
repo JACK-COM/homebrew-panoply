@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.3.3 -->
+<!-- reviewed: gage 0.3.4 -->
 
 <p align="center">
 <picture>
@@ -128,7 +128,7 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 - `audit` reads docs from the working tree, so uncommitted edits count. `check` reads the index or the commits it compares, so unstaged edits never decide a commit.
 - `check` also accepts `BASE..HEAD`, and a lone `BASE` (compared against HEAD).
 - Changelogs, release notes, blogs and `.changeset/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`). To change which docs count as history, see [Choose what Gage reads](#choose-what-gage-reads).
-- A name is live wherever the repository ships it, bundled libraries included. Only a change to the repository's own code dates drift: vendored directories (`vendor/`, `node_modules/`, `third_party/`), lockfiles, and files `.gitattributes` marks `linguist-vendored` or `linguist-generated` never do. Docs inside vendored directories are not read unless you name a path inside one.
+- A name is live wherever the repository ships it, bundled libraries included. Only a change to the repository's own code dates drift: vendored directories (`vendor/`, `node_modules/`, `third_party/`), lockfiles, and files `.gitattributes` marks `linguist-vendored` or `linguist-generated` never do. Nor does deleting a whole data file (JSON, YAML, TOML, CSV or text), since docs often define names that only such working files used; a key edited out of a data file that stays still does. Docs inside vendored directories are not read unless you name a path inside one.
 
 ### Choose what Gage reads
 
