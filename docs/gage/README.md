@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.3.2 -->
+<!-- reviewed: gage 0.3.3 -->
 
 <p align="center">
 <picture>
@@ -185,6 +185,7 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 | Possibly built at runtime | The name left the code as a literal, but its parts remain, such as `tool_run` when the code now builds `f"tool_{verb}"`. Check it by hand. | No |
 | Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), or in a section whose heading says so ("## Removed features"), which cites it on purpose. The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
 | Bare name (check by hand) | The doc names a file or directory with no parent, such as `values.yaml`, and the only path by that name was deleted deep in the tree, where it may be another system's. One at the root or beside the doc counts as drifted. | No; a change deleting one is listed as a warning. |
+| Kept on a rewritten line (check by hand; `check` only) | The change removes a name and rewrites a doc line that already cited it, keeping the name, often on purpose because it is another system's (an option passed through to a library). A re-wrapped line, a new or moved doc, or a deleted file path still blocks. | No; listed as a warning. |
 | Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. | No; an added doc line naming one is listed as a warning. |
 | Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
 
