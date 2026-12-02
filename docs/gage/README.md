@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.4.2 -->
+<!-- reviewed: gage 0.4.3 -->
 
 <p align="center">
 <picture>
@@ -133,7 +133,9 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 
 ### Choose what Gage reads
 
-Gage leaves three kinds of doc out of a whole-repository run: history docs (changelogs, release notes, blogs), docs inside vendored directories, and anything you mark ignored. `gage scope` prints the built-in rules and what they leave out in this repository; `gage scope PATH` names the rule behind each doc under a path.
+Gage leaves three kinds of doc out of a whole-repository run: history docs (changelogs, release notes, blogs, archive directories), docs inside vendored directories, and anything you mark ignored. `gage scope` prints the built-in rules and what they leave out in this repository; `gage scope PATH` names the rule behind each doc under a path. When the repository's `.gitignore` leaves out nested repositories, as a workspace holding its projects does, an audit names them first: their names read as drift from outside, so audit each from inside it.
+
+An agent reviewing the findings can run `gage help review` for the procedure: a control that proves the run can see drift, sorting by the commit that dated each finding, and three verdicts.
 
 To change a rule, pick it from a list:
 
