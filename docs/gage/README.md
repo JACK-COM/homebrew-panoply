@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.3.0 -->
+<!-- reviewed: gage 0.3.2 -->
 
 <p align="center">
 <picture>
@@ -119,14 +119,40 @@ gage audit --all --fail-on-drift          # exit 1 when anything drifted
 gage audit --all --noisy                  # also judge unmarked names in prose
 gage check                                # staged work against HEAD
 gage check origin/main...HEAD             # a pull request against its target, from their merge base
+gage scope                                # the rules that leave docs out, and what they leave out here
+gage scope docs/blog/                     # the rule behind each doc under a path
 ```
 
 - With no paths, `gage audit` finds the repository root from the current directory, or from `--root DIR`.
 - Without a terminal attached, a whole-repository audit needs `--all` at any size; at a terminal it asks first when it would read more than 200 docs.
 - `audit` reads docs from the working tree, so uncommitted edits count. `check` reads the index or the commits it compares, so unstaged edits never decide a commit.
 - `check` also accepts `BASE..HEAD`, and a lone `BASE` (compared against HEAD).
-- Changelogs, release notes and `.changeset/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`).
+- Changelogs, release notes, blogs and `.changeset/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`). To change which docs count as history, see [Choose what Gage reads](#choose-what-gage-reads).
 - A name is live wherever the repository ships it, bundled libraries included. Only a change to the repository's own code dates drift: vendored directories (`vendor/`, `node_modules/`, `third_party/`), lockfiles, and files `.gitattributes` marks `linguist-vendored` or `linguist-generated` never do. Docs inside vendored directories are not read unless you name a path inside one.
+
+### Choose what Gage reads
+
+Gage leaves three kinds of doc out of a whole-repository run: history docs (changelogs, release notes, blogs), docs inside vendored directories, and anything you mark ignored. `gage scope` prints the built-in rules and what they leave out in this repository; `gage scope PATH` names the rule behind each doc under a path.
+
+To change a rule, pick it from a list:
+
+```sh
+gage scope --edit
+```
+
+Space cycles a row between read, history and ignore (and default, for a pattern only Gage's block names); `w` shows the change and asks before writing it. Or mark paths directly, which writes without asking and suits scripts:
+
+```sh
+gage scope blog/ --mark read          # read a directory the built-in rules leave out
+gage scope examples/ --mark ignore    # never read it
+gage scope notes/ --mark history      # treat it like a changelog
+gage scope blog/ --mark default       # back to the built-in rule
+gage scope blog/ --mark read --dry-run  # show the change, write nothing
+```
+
+Both write `.gitattributes` at the repository root, between a `# gage: begin` line and a `# gage: end` line, and leave every other line alone. A rule for a directory goes above the rules for paths inside it, so the more specific rule wins; a glob such as `docs/*/drafts/**` goes last and wins over the rules above it. Commit the file so every run and teammate gets the same rules. `--user` writes git's attributes file for every repository on this machine instead (`~/.config/git/attributes` unless `core.attributesFile` says otherwise); there, name a directory as `blog/` for each repository's root or `**/blog/**` for any depth.
+
+The rules are ordinary git attributes, `gage-history` and `gage-ignore`, so you can also write them by hand: `blog/** -gage-history` reads a blog, `examples/** gage-ignore` leaves a directory out. `check` reads them from the commit or index it checks, so a change to `.gitattributes` applies to the commit that makes it.
 
 ### Guard commits
 
@@ -157,7 +183,7 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 | --- | --- | --- |
 | Drifted | A name or path the code once had and no longer has. Gage names the commit that removed the name, or deleted or renamed the file. | Yes, when the change removes it or an added doc line cites it. |
 | Possibly built at runtime | The name left the code as a literal, but its parts remain, such as `tool_run` when the code now builds `f"tool_{verb}"`. Check it by hand. | No |
-| Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), which cites it on purpose. The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
+| Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), or in a section whose heading says so ("## Removed features"), which cites it on purpose. The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
 | Bare name (check by hand) | The doc names a file or directory with no parent, such as `values.yaml`, and the only path by that name was deleted deep in the tree, where it may be another system's. One at the root or beside the doc counts as drifted. | No; a change deleting one is listed as a warning. |
 | Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. | No; an added doc line naming one is listed as a warning. |
 | Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
