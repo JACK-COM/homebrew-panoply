@@ -1,0 +1,195 @@
+<!-- reviewed: gage 0.1.0 -->
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../marks/gage-dark.svg">
+  <img src="../marks/gage-light.svg" alt="Gage" width="96">
+</picture>
+</p>
+
+# Gage
+
+*Stand by what you wrote.* A gage was the glove a knight threw down as a pledge to stand by his word; `Gage` holds a repository's docs to theirs.
+
+Is the following sequence familiar?
+
+1. A doc tells readers to call a function or open a file.
+2. A later commit renames or deletes it, and the doc is not touched because nobody knew it named that code.
+3. A reader, or an AI agent following the doc, calls a function that no longer exists.
+
+Gage finds every code name and file path a Markdown doc mentions and reports the ones the code once had and no longer has, with the commit that removed each. It needs no annotations and keeps no index; it works from what git already records.
+
+**On this page:** [When to use it](#when-to-use-it) · [Install](#install) · [The first five minutes](#the-first-five-minutes) · [Everyday use](#everyday-use) · [What each finding means](#what-each-finding-means) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
+
+## When to use it
+
+1. **Your docs name functions, classes, config keys or files from the code beside them.**
+   * Gage checks each one against the code today and the commits that removed what is gone.
+2. **Code and docs change in the same repository, by people or agents who do not read every doc.**
+   * Pull requests merged automatically are the sharpest case; guard them with `gage check origin/main...HEAD` in CI.
+3. **You want a commit or pull request to fail when it makes a doc false: `gage check`.**
+   * It exits 1 when a change makes a doc false, so a pre-commit hook stops the commit and CI stops the pull request.
+4. **You inherited docs and want to know how much of them still holds: `gage audit`.**
+   * One run reports every name the code once had and no longer has, with the commit that removed each.
+
+<details><summary><b>When not to use it</b></summary>
+
+- The docs describe behaviour without naming code. Gage checks names and paths, so a sentence that is wrong about what a function does, while the function's name still exists, passes.
+- The docs live outside the repository (a wiki, a website built from another repo). Gage reads only the repository it runs in.
+- The names in the docs belong to another system, such as a third-party API. Gage reports them as never in this repository and never blocks on them, so they are noise you can exclude.
+
+</details>
+
+## Install
+
+```sh
+brew tap jack-com/panoply
+brew trust --formula jack-com/panoply/gage
+brew install jack-com/panoply/gage
+```
+
+Or with uv: `uv tool install git+https://github.com/JACK-COM/gage`.
+
+Then run `gage selftest`; it builds a small repository with every kind of finding planted, and prints `selftest ok` when Gage finds all of them and nothing else. It needs no network.
+
+Gage needs Python 3.11 or later and git; nothing else.
+
+## The first five minutes
+
+1. Make a scratch repository:
+
+   ```sh
+   mkdir demo && cd demo && git init -q -b main
+   printf 'def send_invoice(order):\n    pass\n\ndef refund(order):\n    pass\n' > billing.py
+   printf '# Billing\n\nCall `send_invoice()` once an order ships, and `refund()` to reverse it.\nSettings live in `config/billing.yml`.\n' > README.md
+   git add -A && git commit -qm one
+   ```
+
+2. Rename the function in the code only, as a busy change would:
+
+   ```sh
+   sed -i '' 's/send_invoice/send_bill/' billing.py && git commit -qam rename
+   ```
+
+   On Linux, `sed -i` takes no `''`.
+
+3. Run `gage audit --all`. Output (your hash, date and path differ):
+
+   ```
+   gage audit: 1 docs, 3 mentions in /home/you/demo
+
+   Drifted: the code had it, the docs still say it: 1
+     README.md:3  `send_invoice()`  send_invoice left the code in 1ce2984ea (2026-12-01)
+
+   Never in this repository: another system's name, or a typo: 1
+     README.md:4  `config/billing.yml`  was never in this repository
+   ```
+
+   The drifted finding names the commit that removed the name. `refund()` is not listed because the code still has it. `config/billing.yml` was never a file in this repository. The audit exits 0 either way.
+
+4. Now stage a change that deletes `refund`, and check it before committing:
+
+   ```sh
+   sed -i '' '/def refund/,$d' billing.py && git add -A
+   gage check
+   ```
+
+   Output:
+
+   ```
+   gage check: staged changes against 1ce2984ea, 1 docs
+
+   Blocking: 1
+     README.md:3  `refund()`  this change removes refund, and the doc still cites it
+   ```
+
+   It exits 1, so as a pre-commit hook it stops the commit. The older `send_invoice` drift does not block: `check` judges only what this change adds.
+
+## Everyday use
+
+```sh
+gage audit docs/                          # the docs under docs/
+gage audit --all                          # every tracked Markdown and MDX file
+gage audit --exclude 'i18n/**' --all      # leave localized copies out
+gage audit --only 'runbooks/**' --all     # audit nothing else
+gage audit --plan --all                   # how many docs a run would read, then stop
+gage audit --all --json                   # machine-readable findings
+gage audit --all --fail-on-drift          # exit 1 when anything drifted
+gage audit --all --noisy                  # also judge unmarked names in prose
+gage check                                # staged work against HEAD
+gage check origin/main...HEAD             # a pull request against its target, from their merge base
+```
+
+- With no paths, `gage audit` finds the repository root from the current directory, or from `--root DIR`.
+- Without a terminal attached, a whole-repository audit needs `--all` at any size; at a terminal it asks first when it would read more than 200 docs.
+- `audit` reads docs from the working tree, so uncommitted edits count. `check` reads the index or the commits it compares, so unstaged edits never decide a commit.
+- `check` also accepts `BASE..HEAD`, and a lone `BASE` (compared against HEAD).
+
+### Guard commits
+
+With lefthook:
+
+```yaml
+pre-commit:
+  commands:
+    gage:
+      run: gage check --staged
+```
+
+Any hook runner works the same way, because Gage is a command with an exit code. Inside a pre-commit hook it reads the index git hands the hook, so `git commit -a` is checked as committed.
+
+### Guard pull requests
+
+Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action).
+
+### How you know it is working
+
+- `gage selftest` prints `selftest ok`.
+- Every run's first line names how many docs and mentions it read, and where.
+- `gage check` on a change that touches no cited name ends with the line `This change adds no drift.`
+
+## What each finding means
+
+| Finding | What it means | Blocks `check`? |
+| --- | --- | --- |
+| Drifted | A name or path the code once had and no longer has. Gage names the commit that removed the name, or deleted or renamed the file. | Yes, when the change removes it or an added doc line cites it. |
+| Possibly built at runtime | The name left the code as a literal, but its parts remain, such as `tool_run` when the code now builds `f"tool_{verb}"`. Check it by hand. | No |
+| Never in this repository | No commit ever held it: another system's name, a user's config file, or a typo. | No; an added doc line naming one is listed as a warning. |
+| Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
+
+Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
+
+Names match by segment. `RetryPolicy.max_retries` counts as present when both `RetryPolicy` and `max_retries` occur in the code, together or apart. That keeps Gage free of language parsers, and it means a name moved to another class still reads as present.
+
+## Troubleshooting
+
+| You see | What it means | What to do |
+| --- | --- | --- |
+| `not inside a git repository` | Gage ran outside a repository. | Run it inside one, or pass `--root DIR`. |
+| `a whole-repository audit needs --all when no terminal is attached` | It refuses to read every doc unattended without being told. | Add `--all`, or name the paths. |
+| `no commit named '…' in this repository` | The range names a branch or commit this clone does not have. | Fetch it, or fix the name. |
+| `… share no history here; a shallow CI clone needs …` | The CI clone is shallow, so the two ends have no merge base. | Fetch full history (`fetch-depth: 0`). |
+| Many "never in this repository" findings | The docs name another system's API. | `--exclude` those docs, or read them as a list to skim. |
+
+Exit codes:
+
+- `0`: nothing blocks (or an audit found drift without `--fail-on-drift`).
+- `1`: `check` found blocking drift, or `audit --fail-on-drift` found drift.
+- `2`: a usage or repository error.
+- `3`: you declined the confirmation.
+
+## Upgrade
+
+```sh
+brew update && brew upgrade jack-com/panoply/gage
+```
+
+Gage keeps no settings or files of its own, so an upgrade has nothing to migrate.
+
+## Uninstall
+
+```sh
+brew uninstall jack-com/panoply/gage
+```
+
+Or `uv tool uninstall gage`. Gage leaves nothing behind; remove the `gage` line from your hook configuration and CI.
