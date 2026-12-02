@@ -1,4 +1,4 @@
-<!-- reviewed: gage 0.3.5 -->
+<!-- reviewed: gage 0.4.0 -->
 
 <p align="center">
 <picture>
@@ -185,6 +185,7 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 | Drifted | A name or path the code once had and no longer has. Gage names the commit that removed the name, or deleted or renamed the file. | Yes, when the change removes it or an added doc line cites it. |
 | Possibly built at runtime | The name left the code as a literal, but its parts remain, such as `tool_run` when the code now builds `f"tool_{verb}"`. Check it by hand. | No |
 | Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), or in a section whose heading says so ("## Removed features"), which cites it on purpose. The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
+| Under another project's module name (check by hand) | A dotted name whose qualifier is a module the code imports, such as `httplib.IncompleteRead`, where the removed name lived only in files not named for that module. The doc may mean the other project's name, which still exists. A capitalised qualifier (a class) or one the code never imports (a variable, a config section) still counts as drifted. | No; a change removing one is listed as a warning. |
 | Bare name (check by hand) | The doc names a file or directory with no parent, such as `values.yaml`, and the only path by that name was deleted deep in the tree, where it may be another system's. One at the root or beside the doc counts as drifted. | No; a change deleting one is listed as a warning. |
 | Kept on a rewritten line (check by hand; `check` only) | The change removes a name and rewrites a doc line that already cited it, keeping the name, often on purpose because it is another system's (an option passed through to a library). A re-wrapped line, a new or moved doc, or a deleted file path still blocks. | No; listed as a warning. |
 | Never in this repository, though it names this repository's own package or directory (check by hand) | A dotted name rooted in the repository's own package that the package never had (`httpx.Mounts`), or a path missing under a directory that exists, unless `.gitignore` excludes it. Usually a doc error. | No; an added doc line naming one is listed as a warning. |
@@ -193,7 +194,9 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 
 Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It also reads an mkdocstrings line (`::: package.Name`) as a citation. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
 
-Gage reads Markdown and MDX. A run names the reStructuredText and AsciiDoc docs it passed over, and never reports a clean result over docs it did not read.
+In reStructuredText, Gage reads autodoc and Python-domain directives (`.. autoclass:: pkg.Name`), code roles (`` :class:`~pkg.Name` ``, `` :meth:`title <pkg.Name.run>` ``) and double-backtick literals. Single-backtick text renders as italics, so only `--noisy` judges it. It skips code blocks, literal blocks after `::`, doctests, comments, grammar listings, other languages' domains, and roles naming another project through intersphinx (`` :class:`python:ssl.SSLContext` ``). A `.. deprecated::` or `.. versionremoved::` body is a removal note.
+
+Gage reads Markdown, MDX and reStructuredText (`.rst`). Both verbs name the AsciiDoc docs a run passed over, and never report a clean result over docs they did not read. A Sphinx project that keeps its sources under another suffix (`source_suffix = ".txt"`) is not read yet.
 
 Names match by segment. `RetryPolicy.max_retries` counts as present when both `RetryPolicy` and `max_retries` occur in the code, together or apart. That keeps Gage free of language parsers, and it means a name moved to another class still reads as present.
 
