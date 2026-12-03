@@ -133,6 +133,8 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 
 Gage leaves three kinds of doc out of a whole-repository run: history docs (changelogs, release notes, blogs, archive directories), docs inside vendored directories, and anything you mark ignored. `gage scope` prints the built-in rules and what they leave out in this repository; `gage scope PATH` names the rule behind each doc under a path. When the repository's `.gitignore` leaves out nested repositories, as a workspace holding its projects does, an audit names them first: their names read as drift from outside. `gage audit --nested` reads them too: it audits each nested repository's docs against its own code, and lets the workspace's docs find names in the nested code and its history. In a [Locket](../locket/README.md) memory store, Gage asks `locket roles` (Locket 0.16 or later) which files the store reads: a ledger reads as history, and a file outside the store is left out, as an archive is. A `.gitattributes` mark overrides either.
 
+Notes kept apart from the code they describe, such as a project page in a memory store, name another repository's code. `gage audit notes/app.md --against ~/src/app` reads that repository's code and history too: a name it holds is live, and one it removed is drift, dated by its own commit. A path both repositories hold reads as the audited repository's, and `--only` and `--exclude` apply only there.
+
 An agent reviewing the findings can run `gage help review` for the procedure: a control that proves the run can see drift, sorting by the commit that dated each finding, and three verdicts.
 
 To change a rule, pick it from a list:
