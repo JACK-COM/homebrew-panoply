@@ -11,9 +11,9 @@
 
 Is the following sequence familiar?
 
-1. A doc tells readers to call a function or open a file.
-2. A later commit renames or deletes it, and the doc is not touched because nobody knew it named that code.
-3. A reader, or an AI agent following the doc, calls a function that no longer exists.
+1. A doc tells readers to call a function.
+2. A later commit renames or deletes the function, but nobody updates the doc.
+3. A reader following the doc calls the function, and encounters an error.
 
 Gage finds every code name and file path a Markdown doc mentions and reports the ones the code once had and no longer has, with the commit that removed each. It needs no annotations and keeps no index; it works from what git already records.
 
