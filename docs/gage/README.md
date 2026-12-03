@@ -135,6 +135,16 @@ Gage leaves three kinds of doc out of a whole-repository run: history docs (chan
 
 Notes kept apart from the code they describe, such as a project page in a memory store, name another repository's code. `gage audit notes/app.md --against ~/src/app` reads that repository's code and history too: a name it holds is live, and one it removed is drift, dated by its own commit. A path both repositories hold reads as the audited repository's, and `--only` and `--exclude` apply only there. A commit the other repository holds prints with its path in front (`~/src/app@1ce2984ea`), and JSON names it as `commit_repo`.
 
+A note that always describes the same repository can say so itself, so nobody types the flag:
+
+```markdown
+---
+gage-against: ../../app
+---
+```
+
+The path is read from the note's directory, and `~` is your home. A note's own `gage-against` wins over `--against` for that note, and a value Gage refuses (the audited repository itself, a directory inside a repository, or no repository at all) is named in the report.
+
 An agent reviewing the findings can run `gage help review` for the procedure: a control that proves the run can see drift, sorting by the commit that dated each finding, and three verdicts.
 
 To change a rule, pick it from a list:
