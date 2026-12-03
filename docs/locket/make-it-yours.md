@@ -1,4 +1,3 @@
-<!-- reviewed: locket 0.15.0 -->
 # Customize your Locket installation
 
 [← Locket](README.md)

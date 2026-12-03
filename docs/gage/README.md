@@ -1,5 +1,3 @@
-<!-- reviewed: gage 0.4.4 -->
-
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../marks/gage-dark.svg">
