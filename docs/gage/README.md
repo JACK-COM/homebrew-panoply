@@ -195,7 +195,7 @@ To gate one group of docs, select it by front matter. `gage check origin/main...
 | Held here, deleted there (check by hand; `--against` only) | A path this repository holds that the repository it is audited against deleted. Gage reads it as this repository's, so check which one the doc means. | No |
 | Kept on a rewritten line (check by hand; `check` only) | The change removes a name and rewrites a doc line that already cited it, keeping the name, often on purpose because it is another system's (an option passed through to a library). A re-wrapped line, a new or moved doc, or a deleted file path still blocks. | No; listed as a warning. |
 | Never in this repository, though it names this repository's own package or directory (check by hand) | A dotted name rooted in the repository's own package that the package never had (`httpx.Mounts`), or a path missing under a directory that exists, unless `.gitignore` excludes it. Usually a doc error. | No; an added doc line naming one is listed as a warning. |
-| Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. A run counts these and `--unknown` lists them. A name the code never holds whole but builds from parts (a metric from a namespace and a name) is listed apart as probably live. | No; an added doc line naming one is listed as a warning. |
+| Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. A run counts these and `--unknown` lists them. A name the code never holds whole but builds from parts (a metric from a namespace and a name) is listed apart as probably live. In a shallow clone the heading reads "Not in the last N commits", because a name may have left before the clone's oldest commit. | No; an added doc line naming one is listed as a warning. |
 | Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
 
 Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It also reads an mkdocstrings line (`::: package.Name`) as a citation. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
@@ -217,6 +217,7 @@ Names match by segment. `RetryPolicy.max_retries` counts as present when both `R
 | `no commit named '…' in this repository` | The range names a branch or commit this clone does not have. | Fetch it, or fix the name. |
 | `… share no history here; a shallow CI clone needs …` | The CI clone is shallow, so the two ends have no merge base. | Fetch full history (`fetch-depth: 0`). |
 | Many "never in this repository" findings | The docs name another system's API. | `--exclude` those docs, or read them as a list to skim. |
+| `Shallow clone: history shows removals for the last N commits` | The clone is shallow, so a name that left before its oldest commits cannot be dated and reads as not found. | Fetch full history (`git fetch --unshallow`, or `fetch-depth: 0`). |
 
 Exit codes:
 
