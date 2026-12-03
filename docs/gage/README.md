@@ -145,7 +145,9 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 
 Gage leaves three kinds of doc out of a whole-repository run: history docs (changelogs, release notes, blogs, archive directories), docs inside vendored directories, and anything you mark ignored. `gage scope` prints the built-in rules and what they leave out in this repository; `gage scope PATH` names the rule behind each doc under a path. When the repository's `.gitignore` leaves out nested repositories, as a workspace holding its projects does, an audit names them first: their names read as drift from outside. `gage audit --nested` reads them too: it audits each nested repository's docs against its own code, and lets the workspace's docs find names in the nested code and its history. A [Locket](../locket/README.md) store sorts its own notes: see [Use Gage with Locket](#use-gage-with-locket).
 
-Notes kept apart from the code they describe, such as a project page in a memory store, name another repository's code. `gage audit notes/app.md --against ~/src/app` reads that repository's code and history too: a name it holds is live, and one it removed is drift, dated by its own commit. A path both repositories hold reads as the audited repository's, and `--only` and `--exclude` apply only there. A commit the other repository holds prints with its path in front (`~/src/app@1ce2984ea`), and JSON names it as `commit_repo`.
+Notes kept apart from the code they describe, such as a project page in a memory store, name another repository's code. `gage audit notes/app.md --against ~/src/app` reads that repository's code and history too: a name it holds is live, and one it removed is drift, dated by its own commit. A path both repositories hold reads as the audited repository's, and `--only` and `--exclude` apply only there. A commit the other repository holds prints with its path in front (`~/src/app@1ce2984ea`), and JSON names it as `commit_repo`. Repeat `--against` for notes that describe several codebases; every target is read.
+
+Code that left for somewhere git does not track, such as a script that became an installed package, can still be named: give `--against` the plain directory (`--against /opt/homebrew/Cellar/locket/0.16.1`). A name its files hold reads as live; it has no history, so nothing in it is ever dated.
 
 A note that always describes the same repository can say so itself, so nobody types the flag:
 
@@ -155,7 +157,7 @@ gage-against: ../../app
 ---
 ```
 
-The path is read from the note's directory, and `~` is your home. A note's own `gage-against` wins over `--against` for that note, and a value Gage refuses (the audited repository itself, a directory inside a repository, or no repository at all) is named in the report.
+The path is read from the note's directory, and `~` is your home. A note's own `gage-against` wins over `--against` for that note, and it may list several places, one per line under the key. A value Gage refuses (the audited repository itself, a folder inside another repository that git tracks, or a path that is not a directory) is named in the report.
 
 An agent reviewing the findings can run `gage help review` for the procedure: a control that proves the run can see drift, sorting by the commit that dated each finding, and three verdicts.
 
