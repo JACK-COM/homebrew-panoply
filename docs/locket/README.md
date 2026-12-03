@@ -37,7 +37,7 @@ Is the following sequence familiar?
 <summary><b>When not to use it</b></summary>
 
 - **Your agent's memory is not markdown files on disk**, such as a vector database or a hosted memory service.
-- You want to know whether a stored fact is still **true**. Locket checks structure: *where* a fact lives and how many times. It cannot tell a true fact from a stale one, and it cannot find two files that contradict each other.
+- You want to know whether a stored fact is still **true**. Locket checks structure: *where* a fact lives and how many times. It cannot tell a true fact from a stale one, and it cannot find two files that contradict each other. Where a fact names code, [Gage](../gage/README.md#use-gage-with-locket) checks that the code still has it.
 - You want prices or plan limits. `locket usage` counts tokens only.
 
 </details>
