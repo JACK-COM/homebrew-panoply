@@ -15,7 +15,7 @@ Is the following sequence familiar?
 2. A later commit renames or deletes the function, but nobody updates the doc.
 3. A reader following the doc calls the function, and encounters an error.
 
-Gage finds every code name and file path a Markdown doc mentions and reports the ones the code once had and no longer has, with the commit that removed each. It needs no annotations and keeps no index; it works from what git already records.
+Gage finds every code name and file path a Markdown doc or a code comment mentions and reports the ones the code once had and no longer has, with the commit that removed each. It needs no annotations and keeps no index; it works from what git already records.
 
 **On this page:** [When to use it](#when-to-use-it) · [Install](#install) · [The first five minutes](#the-first-five-minutes) · [Everyday use](#everyday-use) · [What each finding means](#what-each-finding-means) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 
@@ -32,7 +32,7 @@ Gage finds every code name and file path a Markdown doc mentions and reports the
 
 <details><summary><b>When not to use it</b></summary>
 
-- The docs describe behaviour without naming code. Gage checks names and paths, so a sentence that is wrong about what a function does, while the function's name still exists, passes.
+- The docs describe behaviour without naming code. Gage checks names and paths, so a sentence that is wrong about what a function does, while the function's name still exists, passes; `--suspects` lists the doc lines whose cited function changed its signature since, for a person to read.
 - The docs live outside the repository (a wiki, a website built from another repo). Gage reads only the repository it runs in.
 - The names in the docs belong to another system, such as a third-party API. Gage reports them as never in this repository and never blocks on them, so they are noise you can exclude.
 
@@ -50,7 +50,7 @@ Or with uv: `uv tool install git+https://github.com/JACK-COM/gage`.
 
 Then run `gage selftest`; it builds a small repository with every kind of finding planted, and prints `selftest ok` when Gage finds all of them and nothing else. It needs no network.
 
-Gage needs Python 3.11 or later and git; nothing else.
+Gage needs Python 3.11 or later, and works with your git installation. Gage can also work with [ast-grep](https://ast-grep.github.io) to find the names, definitions and comments in your code; Homebrew installs it with Gage, and with uv, install it yourself (`brew install ast-grep` or `cargo install ast-grep`).
 
 ## The first five minutes
 
@@ -116,6 +116,8 @@ gage audit --all --json                   # machine-readable findings
 gage audit --all --fail-on-drift          # exit 1 when anything drifted
 gage audit --all --noisy                  # also judge unmarked names in prose
 gage audit --all --unknown                # list names never in this repository, not just count them
+gage audit --all --suspects               # also list doc lines whose cited function changed its signature since
+gage audit --all --no-comments            # leave code comments out
 gage check                                # staged work against HEAD
 gage check origin/main...HEAD             # a pull request against its target, from their merge base
 gage scope                                # the rules that leave docs out, and what they leave out here
@@ -127,6 +129,7 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 - `audit` reads docs from the working tree, so uncommitted edits count. `check` reads the index or the commits it compares, so unstaged edits never decide a commit.
 - `check` also accepts `BASE..HEAD`, and a lone `BASE` (compared against HEAD).
 - Changelogs, release notes, blogs, deprecation timelines, What's New pages, and `.changeset/` and `NEWS.d/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`). To change which docs count as history, see [Choose what Gage reads](#choose-what-gage-reads).
+- With ast-grep installed, a code comment or docstring is a doc too: its backticked names are audited and checked like a doc's, doctest lines aside. A name only comments still hold is not live, since the comment is the stale doc; `--no-comments` turns both off. Swift, Kotlin, Python, TypeScript, JavaScript, Go and Ruby are read this way.
 - A name is live wherever the repository ships it, bundled libraries included. Only a change to the repository's own code dates drift: vendored directories (`vendor/`, `node_modules/`, `third_party/`), lockfiles, and files `.gitattributes` marks `linguist-vendored` or `linguist-generated` never do. Nor does deleting a whole data file (JSON, YAML, TOML, CSV or text), since docs often define names that only such working files used; a key edited out of a data file that stays still does. Docs inside vendored directories are not read unless you name a path inside one.
 
 ### Choose what Gage reads
@@ -201,6 +204,8 @@ To gate one group of docs, select it by front matter. `gage check origin/main...
 | Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), or in a section whose heading says so ("## Removed features"), which cites it on purpose. A note wrapped across lines counts, a name a heading's first paragraph notes stays noted through that section, and so does drift whose paragraph cites the issue number its removal commit names (`#1234`, `GH-1234`). The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
 | Under another project's module name (check by hand) | A dotted name whose qualifier is a module the code imports, such as `httplib.IncompleteRead`, where the removed name lived only in files not named for that module. The doc may mean the other project's name, which still exists. A capitalised qualifier (a class) or one the code never imports (a variable, a config section) still counts as drifted. | No; a change removing one is listed as a warning. |
 | Moved into bundled code (check by hand) | A name a commit moved from the repository's own code into a file `.gitattributes` marks vendored or generated, which a later change there dropped. A vendor change never makes a doc drift, so Gage names the move and leaves the call to you. | No |
+| Held only in code comments (check by hand) | No code holds the name any more, only comments and docstrings, and no commit took it out of the code as a name: a concept the comments discuss, or a name gone before the history Gage read. A run counts these and `--unknown` lists them. | No |
+| Changed and cited (`--suspects` only) | The name still exists, but its signature changed after the doc line citing it was written, so the doc may describe what it used to take. Blame reads past whitespace and the commits `.git-blame-ignore-revs` names. A dotted name resolves through its class or module; a name defined twice, only in tests, or cited as a bare lowercase word is left out. The text lists the 20 most recent; `--json` lists all. | No |
 | Bare name (check by hand) | The doc names a file or directory with no parent, such as `values.yaml`, and the only path by that name was deleted deep in the tree, where it may be another system's. One at the root or beside the doc counts as drifted. | No; a change deleting one is listed as a warning. |
 | Placeholder (check by hand) | A name the doc invents to stand for any name, such as `foo`, `your_func`, `MyModel` or `app1`, that the code once held. A placeholder the code never held is skipped. A real name inside one (`foo.save_all()`) is judged as usual. | No |
 | Held here, deleted there (check by hand; `--against` only) | A path this repository holds that the repository it is audited against deleted. Gage reads it as this repository's, so check which one the doc means. | No |
@@ -217,7 +222,7 @@ Gage reads Markdown, MDX and reStructuredText (`.rst`). Both verbs name the Asci
 
 A name a doc defines in its own example (`def dictfetchall`, `class MultiEmailField`, a directive's parameters) is the doc's own, so citing it reports nothing unless the code has that name too.
 
-Names match by segment. `RetryPolicy.max_retries` counts as present when both `RetryPolicy` and `max_retries` occur in the code, together or apart. That keeps Gage free of language parsers, and it means a name moved to another class still reads as present.
+Names match by segment. `RetryPolicy.max_retries` counts as present when both `RetryPolicy` and `max_retries` occur in the code, together or apart, so a name moved to another class still reads as present, in every language, with or without ast-grep.
 
 ## Troubleshooting
 
@@ -228,6 +233,7 @@ Names match by segment. `RetryPolicy.max_retries` counts as present when both `R
 | `no commit named '…' in this repository` | The range names a branch or commit this clone does not have. | Fetch it, or fix the name. |
 | `… share no history here; a shallow CI clone needs …` | The CI clone is shallow, so the two ends have no merge base. | Fetch full history (`fetch-depth: 0`). |
 | Many "never in this repository" findings | The docs name another system's API. | `--exclude` those docs, or read them as a list to skim. |
+| `ast-grep is not installed, so a name only a code comment holds reads as live` | Gage read the code as text: comments were not audited, and they keep the names they cite live. | `brew install ast-grep`. |
 | `Shallow clone: history shows removals for the last N commits` | The clone is shallow, so a name that left before its oldest commits cannot be dated and reads as not found. | Fetch full history (`git fetch --unshallow`, or `fetch-depth: 0`). |
 
 Exit codes:
