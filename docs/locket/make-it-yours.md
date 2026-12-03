@@ -82,7 +82,7 @@ The keys used:
 - **`holding_spaces`**: scratch or inbox files whose entries should each be unique, named by file name wherever they sit in the store. Locket still reads and searches them, but checks each only against itself, and `locket dupes` lists any entry repeated inside one.
 - **`sources`**: CSV files whose rows `find` should rank beside your markdown. `locket dupes <store> <file>.csv` lists the rows of one that say nearly the same thing, by meaning.
 
-`locket help manifest` lists every key, grouped by the question it answers. To see what the keys did, run `locket roles`: it lists every file Locket reads, each with the role the manifest gives it. Gage reads the same list, so a ledger reads there as history and a file outside the store is left out.
+`locket help manifest` lists every key, grouped by the question it answers. To see what the keys did, run `locket roles`: it lists every file Locket reads, each with the role the manifest gives it. [Gage](../gage/README.md#use-gage-with-locket) reads the same list, so a ledger reads there as history and a file outside the store is left out.
 
 A CSV named `RULINGS*.csv`, `CLAIMS*.csv` or `HISTORY-*-Sessions.csv` is also checked row by row against a built-in schema: a row that breaks it is refused at write time, and `locket ledgers` checks every such file in a store. `locket help scan` prints each schema.
 

@@ -134,7 +134,7 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 
 ### Choose what Gage reads
 
-Gage leaves three kinds of doc out of a whole-repository run: history docs (changelogs, release notes, blogs, archive directories), docs inside vendored directories, and anything you mark ignored. `gage scope` prints the built-in rules and what they leave out in this repository; `gage scope PATH` names the rule behind each doc under a path. When the repository's `.gitignore` leaves out nested repositories, as a workspace holding its projects does, an audit names them first: their names read as drift from outside. `gage audit --nested` reads them too: it audits each nested repository's docs against its own code, and lets the workspace's docs find names in the nested code and its history. In a [Locket](../locket/README.md) memory store, Gage asks `locket roles` (Locket 0.16 or later) which files the store reads: a ledger reads as history, and a file outside the store is left out, as an archive is. A `.gitattributes` mark overrides either.
+Gage leaves three kinds of doc out of a whole-repository run: history docs (changelogs, release notes, blogs, archive directories), docs inside vendored directories, and anything you mark ignored. `gage scope` prints the built-in rules and what they leave out in this repository; `gage scope PATH` names the rule behind each doc under a path. When the repository's `.gitignore` leaves out nested repositories, as a workspace holding its projects does, an audit names them first: their names read as drift from outside. `gage audit --nested` reads them too: it audits each nested repository's docs against its own code, and lets the workspace's docs find names in the nested code and its history. A [Locket](../locket/README.md) store sorts its own notes: see [Use Gage with Locket](#use-gage-with-locket).
 
 Notes kept apart from the code they describe, such as a project page in a memory store, name another repository's code. `gage audit notes/app.md --against ~/src/app` reads that repository's code and history too: a name it holds is live, and one it removed is drift, dated by its own commit. A path both repositories hold reads as the audited repository's, and `--only` and `--exclude` apply only there. A commit the other repository holds prints with its path in front (`~/src/app@1ce2984ea`), and JSON names it as `commit_repo`.
 
@@ -189,6 +189,43 @@ Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so
 
 To gate one group of docs, select it by front matter. `gage check origin/main...HEAD --where category=api` checks only the docs whose YAML front matter sets `category: api`, or lists `api` under it; repeat a key to accept more values, and add keys to require each. Values match as written, so `on` is the text `on`. Every run prints how many docs it selected of how many it could have, so the CI log shows what the gate covered, and `gage scope --where category=api` previews the selection. The check reads the front matter on both sides of the change and follows renames, so a pull request cannot move a doc out of the group to get it past the gate. It blocks on a doc that might belong to the group but whose front matter Gage could not judge, and on a change that removes the group's last doc; `--allow-empty` passes that change with a notice. A selection that matches nothing on either side is an error that names the cause: no front matter, a value no doc has, or a scope rule leaving the matches out.
 
+### Use Gage with Locket
+
+A [Locket](../locket/README.md) store is a folder of notes your agent keeps. Some notes are logs of what happened. Others describe code, often code that lives in your other repositories. Gage can check those notes the same way it checks any docs:
+
+```sh
+cd ~/my-store
+gage audit --all
+```
+
+You set nothing up. When the folder holds a `locket.json`, Gage asks Locket which notes the store really reads (`locket roles`, in Locket 0.16 or later), and sorts them the way Locket does:
+
+- A log, which Locket calls a ledger, records the past. Old names in a log are history, so Gage treats it like a changelog and skips it. Pass `--history` to read logs too.
+- A file Locket never reads, such as an archive, is left out.
+- Every other note is a doc, and Gage checks it.
+
+The first line of the run tells you it worked:
+
+```
+gage: Locket store: 4 ledgers read as history, 487 docs outside its corpus left out (`gage scope` explains)
+```
+
+**A note about another repository.** Say a note describes your app, which lives in `~/Software/my-app`. The store doesn't hold that code, so every name the note cites would look like it was never there. Tell Gage where to look with one line of front matter at the top of the note:
+
+```markdown
+---
+gage-against: ~/Software/my-app
+---
+```
+
+Gage then checks that note's names against your app's code and history, and dates anything the app removed.
+
+**Want to see what Gage decided?** `gage scope` lists every note left out and why. To change one, mark it: `gage scope PATH --mark read` (or `history`, or `ignore`). Your mark wins over Locket's answer.
+
+**Checking before you commit.** `gage check --staged` sorts the store the same way. It checks each note against the store itself, so a new line naming code from another repository shows up under "Check by hand" and never blocks the commit.
+
+**If Locket can't answer,** Gage says why on its first line and falls back to its own rules. Your logs then read as docs, so their old names turn up as findings. The [troubleshooting](#troubleshooting) table has each message and its fix.
+
 ### How you know it is working
 
 - `gage selftest` prints `selftest ok`.
@@ -234,6 +271,10 @@ Names match by segment. `RetryPolicy.max_retries` counts as present when both `R
 | `… share no history here; a shallow CI clone needs …` | The CI clone is shallow, so the two ends have no merge base. | Fetch full history (`fetch-depth: 0`). |
 | Many "never in this repository" findings | The docs name another system's API. | `--exclude` those docs, or read them as a list to skim. |
 | `ast-grep is not installed, so Gage read the code as text` | Comments went unaudited and kept the names they cite live, so `check` passes a change that leaves a removed name only in a comment, which blocks where ast-grep is installed. | `brew install ast-grep`, on every machine and CI runner that runs Gage, so each gives the same verdict. |
+| `this Locket has no roles (0.16 or later has it)` | Your Locket is older than 0.16, so Gage can't ask it which notes are logs. | `brew upgrade jack-com/panoply/locket`. |
+| `this store's locket.json is not trusted` | Locket ignores a store's settings until a person trusts them. | Run `locket trust` in the store yourself, at a terminal. |
+| `Locket's walk of this store stopped at its size limit` | Locket reads at most 4,000 Markdown files or 64 MB per store, and this store holds more, so its list is partial. | Move bulk folders out of the store, or list them under `excluded_dirs` in `locket.json` (`locket help manifest`). |
+| `this is a Locket store, but locket is not on PATH` | The folder has a `locket.json`, and this shell can't find `locket`. | Install Locket, or run Gage where `locket` is on PATH. |
 | `Shallow clone: history shows removals for the last N commits` | The clone is shallow, so a name that left before its oldest commits cannot be dated and reads as not found. | Fetch full history (`git fetch --unshallow`, or `fetch-depth: 0`). |
 
 Exit codes:
