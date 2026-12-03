@@ -8,8 +8,6 @@ class Gage < Formula
   sha256 "299b8aee3fd3a3a1065ce103e03d80fdc6f8ab4c877466217b02a97016b9bfeb"
   license "MIT"
 
-  # reads code comments and definitions; Gage reads by text without it
-  depends_on "ast-grep"
   depends_on "python@3.14"
 
   def install

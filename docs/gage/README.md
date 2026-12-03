@@ -50,7 +50,7 @@ Or with uv: `uv tool install git+https://github.com/JACK-COM/gage`.
 
 Then run `gage selftest`; it builds a small repository with every kind of finding planted, and prints `selftest ok` when Gage finds all of them and nothing else. It needs no network.
 
-Gage needs Python 3.11 or later, and works with your git installation. Gage can also work with [ast-grep](https://ast-grep.github.io) to find the names, definitions and comments in your code; Homebrew installs it with Gage, and with uv, install it yourself (`brew install ast-grep` or `cargo install ast-grep`).
+Gage needs Python 3.11 or later, and works with your git installation. Gage can also work with [ast-grep](https://ast-grep.github.io) to find the names, definitions and comments in your code. Install it as your own package (`brew install ast-grep`); without it, every run says what it could not see.
 
 ## The first five minutes
 
@@ -185,7 +185,7 @@ Any hook runner works the same way, because Gage is a command with an exit code.
 
 ### Guard pull requests
 
-Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action).
+Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action). Install ast-grep on the runner too, so CI reads code comments as your own machine does.
 
 To gate one group of docs, select it by front matter. `gage check origin/main...HEAD --where category=api` checks only the docs whose YAML front matter sets `category: api`, or lists `api` under it; repeat a key to accept more values, and add keys to require each. Values match as written, so `on` is the text `on`. Every run prints how many docs it selected of how many it could have, so the CI log shows what the gate covered, and `gage scope --where category=api` previews the selection. The check reads the front matter on both sides of the change and follows renames, so a pull request cannot move a doc out of the group to get it past the gate. It blocks on a doc that might belong to the group but whose front matter Gage could not judge, and on a change that removes the group's last doc; `--allow-empty` passes that change with a notice. A selection that matches nothing on either side is an error that names the cause: no front matter, a value no doc has, or a scope rule leaving the matches out.
 
@@ -233,7 +233,7 @@ Names match by segment. `RetryPolicy.max_retries` counts as present when both `R
 | `no commit named '…' in this repository` | The range names a branch or commit this clone does not have. | Fetch it, or fix the name. |
 | `… share no history here; a shallow CI clone needs …` | The CI clone is shallow, so the two ends have no merge base. | Fetch full history (`fetch-depth: 0`). |
 | Many "never in this repository" findings | The docs name another system's API. | `--exclude` those docs, or read them as a list to skim. |
-| `ast-grep is not installed, so a name only a code comment holds reads as live` | Gage read the code as text: comments were not audited, and they keep the names they cite live. | `brew install ast-grep`. |
+| `ast-grep is not installed, so Gage read the code as text` | Comments went unaudited and kept the names they cite live, so `check` passes a change that leaves a removed name only in a comment, which blocks where ast-grep is installed. | `brew install ast-grep`, on every machine and CI runner that runs Gage, so each gives the same verdict. |
 | `Shallow clone: history shows removals for the last N commits` | The clone is shallow, so a name that left before its oldest commits cannot be dated and reads as not found. | Fetch full history (`git fetch --unshallow`, or `fetch-depth: 0`). |
 
 Exit codes:
