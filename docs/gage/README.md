@@ -200,6 +200,8 @@ Any hook runner works the same way, because Gage is a command with an exit code.
 
 Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action). Install ast-grep on the runner too, so CI reads code comments as your own machine does.
 
+To see the flags on the change itself, write a report your CI shows inline. `gage check origin/main...HEAD --format codequality > gl-code-quality-report.json` gives GitLab's Code Quality format, with blocking flags as blockers. `--format junit` gives JUnit XML, which most other CI systems read: one test per doc, failing where a flag blocks. The exit code is the same in every format.
+
 To gate one group of docs, select it by front matter. `gage check origin/main...HEAD --where category=api` checks only the docs whose YAML front matter sets `category: api`, or lists `api` under it; repeat a key to accept more values, and add keys to require each. Values match as written, so `on` is the text `on`. Every run prints how many docs it selected of how many it could have, so the CI log shows what the gate covered, and `gage scope --where category=api` previews the selection. The check reads the front matter on both sides of the change and follows renames, so a pull request cannot move a doc out of the group to get it past the gate. It blocks on a doc that might belong to the group but whose front matter Gage could not judge, and on a change that removes the group's last doc; `--allow-empty` passes that change with a notice. A selection that matches nothing on either side is an error that names the cause: no front matter, a value no doc has, or a scope rule leaving the matches out.
 
 ### Use Gage with Locket
