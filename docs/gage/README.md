@@ -103,6 +103,15 @@ Gage needs Python 3.11 or later, and works with your git installation. Gage can 
 
    It exits 1, so as a pre-commit hook it stops the commit. The older `send_invoice` drift does not block: `check` judges only what this change adds.
 
+5. Before the first run on your own repository, leave out what narrates the past. Run `gage scope` to see what Gage will read. Any folder of letters, digests, meeting notes, session logs or design history names code that has since left, and every such name reads as drift. Mark each folder once, and Gage records the mark in `.gitattributes`:
+
+   ```sh
+   gage scope correspondence/ --mark history   # read only with --history
+   gage scope generated-reports/ --mark ignore # never read
+   ```
+
+   Then run `gage audit --all`. A first run that lists dozens of findings from one folder usually means that folder needs a mark.
+
 ## Everyday use
 
 ```sh
@@ -198,7 +207,7 @@ cd ~/my-store
 gage audit --all
 ```
 
-You set nothing up. When the folder holds a `locket.json`, Gage asks Locket which notes the store really reads (`locket roles`, in Locket 0.16 or later), and sorts them the way Locket does:
+Gage reads git, so the store must be a git repository; if yours is not, `git init` it and commit the notes first. Beyond that you set nothing up. When the folder holds a `locket.json`, Gage asks Locket which notes the store really reads (`locket roles`, in Locket 0.16 or later), and sorts them the way Locket does:
 
 - A log, which Locket calls a ledger, records the past. Old names in a log are history, so Gage treats it like a changelog and skips it. Pass `--history` to read logs too.
 - A file Locket never reads, such as an archive, is left out.
