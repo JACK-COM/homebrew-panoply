@@ -77,12 +77,14 @@ Use a treeless clone, and restore the [removal cache](README.md#keep-a-removal-c
 
 Never use a treeless clone without the cache: git then fetches files for every commit Gage reads, and the same check ran for 50 minutes before it was stopped.
 
+The pull request job only restores the cache, so it never uploads a copy:
+
 ```yaml
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: tree:0
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/gage
           key: gage-${{ github.run_id }}
@@ -93,7 +95,34 @@ Never use a treeless clone without the cache: git then fetches files for every c
           GAGE_CACHE: ${{ runner.temp }}/gage
 ```
 
-To keep the cache warm, run the same steps on every push to your default branch, with `gage cache` in place of `gage check`. Each pull request then reads only its own commits. The cache grows by 50 to 110 MB per 100,000 commits.
+One scheduled job on your default branch keeps the cache warm and saves it:
+
+```yaml
+on:
+  schedule:
+    - cron: "0 * * * *"   # hourly; pull requests read the commits since on their own
+  workflow_dispatch:
+jobs:
+  gage-cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: tree:0
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/gage
+          key: gage-${{ github.run_id }}
+          restore-keys: gage-
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv tool install git+https://github.com/JACK-COM/gage
+      - run: gage cache --prune
+        env:
+          GAGE_CACHE: ${{ runner.temp }}/gage
+```
+
+Each pull request then reads only its own commits and those since the last save. The cache grows by 50 to 110 MB per 100,000 commits, and `--prune` drops what an older Gage version, scope or `.gitattributes` setting left behind. Every saved copy counts against GitHub's 10 GB cache limit per repository, so only this job saves, and only as often as its schedule.
 
 ### Gate one group of docs
 
