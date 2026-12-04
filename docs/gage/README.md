@@ -137,11 +137,22 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 - Without a terminal attached, a whole-repository audit needs `--all` at any size; at a terminal it asks first when it would read more than 200 docs.
 - `audit` reads docs from the working tree, so uncommitted edits count. `check` reads the index or the commits it compares, so unstaged edits never decide a commit.
 - `check` also accepts `BASE..HEAD`, and a lone `BASE` (compared against HEAD).
-- A change that only adds or edits docs is checked by reading just those docs, since nothing else could have gone false.
-- A name on an added line that the code lacks is dated from the newest 20,000 commits. One removed before them warns instead of blocking, and the report says so; `--full-history` reads all of history, which on a very large repository takes minutes.
+- `check` judges only the docs a change can make false: those it touches, those citing a name or path it removed, and those quoting an interface label it took out. Its report says how many of how many it judged.
+- A name on an added line that the code lacks is dated from the newest 20,000 commits. One not found there warns as `added-unwindowed`, never as a name the repository never had, and every output format says so on stderr; `--full-history` reads all of history. With the removal cache on, `check` reads all of history at no extra cost.
+- Dating a name costs about as much history as lies between now and its removal. A name no commit ever removed costs all of it, which on a repository of hundreds of thousands of commits takes minutes on every run. For such a repository, turn on the [removal cache](#keep-a-removal-cache).
 - Changelogs, release notes, blogs, deprecation timelines, What's New pages, and `.changeset/` and `NEWS.d/` entries name removed code on purpose, so both commands leave them out and the run's second line says how many. `--history` reads them, and so does naming one (`gage audit CHANGELOG.md`). To change which docs count as history, see [Choose what Gage reads](#choose-what-gage-reads).
 - With ast-grep installed, a code comment or docstring is a doc too: its backticked names are audited and checked like a doc's, doctest lines aside. A name only comments still hold is not live, since the comment is the stale doc. A docstring's parameter list is checked against the signature beneath it: `:param x:`, an `Args:` or NumPy `Parameters` section, `@param` in JSDoc, KDoc and YARD, and Swift's `- Parameter x:`. `--no-comments` turns all of this off. Swift, Kotlin, Python, TypeScript, JavaScript, Go and Ruby are read this way, Go's comments without a parameter list.
 - A name is live wherever the repository ships it, bundled libraries included. Only a change to the repository's own code dates drift: vendored directories (`vendor/`, `node_modules/`, `third_party/`), lockfiles, and files `.gitattributes` marks `linguist-vendored` or `linguist-generated` never do. Nor does deleting a whole data file (JSON, YAML, TOML, CSV or text), since docs often define names that only such working files used; a key edited out of a data file that stays still does. Docs inside vendored directories are not read unless you name a path inside one.
+
+### Keep a removal cache
+
+```sh
+export GAGE_CACHE=1
+```
+
+With `GAGE_CACHE` set, Gage records what each commit's diff removed in one file per repository under `~/.cache/gage/` (`$XDG_CACHE_HOME/gage/`), and every later run reads only the commits it has not seen. The first run reads all of history once and says so on stderr; after that, a run costs the new commits and a lookup, including for a name the code never held. Set `GAGE_CACHE` to a directory to keep the files there instead, which suits a CI cache step.
+
+The cache holds facts about commits, never answers, so it cannot go stale: a run still dates each name to the first commit in its own history that removed it, exactly as without the cache. A rebase or force-push only adds commits to read. Delete the directory to start over, or unset `GAGE_CACHE` to stop using it. A cache file Gage cannot read is started again with a notice. When the cache directory itself cannot be used (no permission, a full disk), the run walks history as it would without the cache, window included, and says so. A cache built under settings no run has used for 30 days is deleted.
 
 ### Choose what Gage reads
 
@@ -183,6 +194,26 @@ Both write `.gitattributes` at the repository root, between a `# gage: begin` li
 
 The rules are ordinary git attributes, `gage-history` and `gage-ignore`, so you can also write them by hand: `blog/** -gage-history` reads a blog, `examples/** gage-ignore` leaves a directory out. `check` reads them from the commit or index it checks, so a change to `.gitattributes` applies to the commit that makes it.
 
+### Check the interface text docs quote
+
+A doc telling a reader to select **Settings > General** goes stale when the interface renames the menu. Gage checks such labels against the string catalogs the interface ships, once `.gitattributes` says which files are catalogs and how the docs mark interface text. Gage never guesses either, because the answer is a style guide's:
+
+```gitattributes
+locale/messages.pot gage-catalog
+doc/**              gage-label=bold
+```
+
+- `gage-catalog` marks a file of interface strings: gettext (`.po`, `.pot`, read by `msgid`), Apple `.strings`, `.xcstrings` and `.stringsdict`, Android and .NET resources, Qt `.ts`, XLIFF, JSON and `.arb`, YAML, and `.properties`. Mark the source-language catalog; a translation holds the same strings and only slows the run.
+- `gage-label` names the markers, comma-separated: `bold` (`**Save**`, `__Save__`, `<b>`, `<strong>`), `italic`, `quote` (“Save” or "Save"), `guilabel` (the `:guilabel:` and `:menuselection:` roles of reStructuredText and MyST), `code` (backticked text, below), and `tag-Name` for an element such as `<UiText>Save</UiText>`.
+
+A menu path splits into its labels (`Settings > General`, `File --> Save`, `→`, `»`). Matching ignores case, spacing, a trailing ellipsis or colon, and an access key's `&` or `_`. A gettext string with a context (`Pipelines|Run pipeline`) also holds the label after its last `|`, and a catalog string's placeholders (`%{name}`, `%s`, `{0}`) stand for any text, so `Delete %{name}` covers `Delete project`. Interface text nobody translated counts too: a label the code shows whole, as a string literal or an element's text, is live.
+
+Drift asks more. Gage reports a label as gone only when the doc quotes, case included, a string a commit took out of a catalog, and it names that commit. A label never held in that form (emphasis, another product's button, a typo) is counted, `--unknown` lists them, and `check` warns on an added line quoting one. A change that takes a label out of every catalog blocks while a doc still quotes it, and so does an added doc line quoting a label that left earlier.
+
+Under `code`, the catalogs decide what a backticked span is: one a catalog holds or held is interface text, checked as a label and never as a code name; any other is a code name as usual.
+
+`gage scope` lists the catalogs and markers it found, and refuses a marker it does not know by name. A label the docs leave unmarked, such as a page title in plain text, is one Gage cannot see.
+
 ### Guard commits
 
 With lefthook:
@@ -198,7 +229,7 @@ Any hook runner works the same way, because Gage is a command with an exit code.
 
 ### Guard pull requests
 
-Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action). Install ast-grep on the runner too, so CI reads code comments as your own machine does.
+Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action). Install ast-grep on the runner too, so CI reads code comments as your own machine does. On a large repository, set `GAGE_CACHE` to a directory your CI caches between jobs (keyed by branch, restoring from the default branch's), so each job reads only the commits since the last.
 
 To see the flags on the change itself, write a report your CI shows inline. `gage check origin/main...HEAD --format codequality > gl-code-quality-report.json` gives GitLab's Code Quality format, with blocking flags as blockers. `--format junit` gives JUnit XML, which most other CI systems read: one test per doc, failing where a flag blocks. The exit code is the same in every format.
 
@@ -253,6 +284,7 @@ Gage then checks that note's names against your app's code and history, and date
 | --- | --- | --- |
 | Drifted | A name or path the code once had and no longer has. Gage names the commit that removed the name, or deleted or renamed the file. | Yes, when the change removes it or an added doc line cites it. |
 | Stale parameter | A docstring or doc comment names a parameter the function or class beneath it no longer takes, such as `:param uid:` above `def get_name(user)`. A function taking `**kwargs`, `*args`, a rest or a destructured parameter is left out, since it may take names it never spells, and so is a name defined twice in one file, except in Swift, where each overload and initializer carries its own doc. | Yes, when the change removes or renames the parameter, or adds the doc line naming it. |
+| Interface label gone | A label the doc marks as interface text, quoted exactly as a catalog once held it, that no catalog holds and the code no longer shows. Gage names the commit that took it out of the catalog. | Yes, when the change takes it out or an added doc line quotes it. |
 | Possibly built at runtime | The name left the code as a literal, but its parts remain, such as `tool_run` when the code now builds `f"tool_{verb}"`. Check it by hand. | No |
 | Cited in a removal note (check by hand) | Drift on a line saying the name was removed ("`X` is removed", "Renames `X`"), or in a section whose heading says so ("## Removed features"), which cites it on purpose. A note wrapped across lines counts, a note covers its name on every line of its block (up to a blank line), as a version-history block names a flag before noting its removal, a name a heading's first paragraph notes stays noted through that section, and so does drift whose paragraph cites the issue number its removal commit names (`#1234`, `GH-1234`). The replacement the note points to ("in favor of `Y`", "use `Y`") is judged as usual. | No; a change removing one is listed as a warning. |
 | Under another project's module name (check by hand) | A dotted name whose qualifier is a module the code imports, such as `httplib.IncompleteRead`, where the removed name lived only in files not named for that module. The doc may mean the other project's name, which still exists. A capitalised qualifier (a class) or one the code never imports (a variable, a config section) still counts as drifted. | No; a change removing one is listed as a warning. |
@@ -265,6 +297,7 @@ Gage then checks that note's names against your app's code and history, and date
 | Kept on a rewritten line (check by hand; `check` only) | The change removes a name and rewrites a doc line that already cited it, keeping the name, often on purpose because it is another system's (an option passed through to a library). A re-wrapped line, a new or moved doc, or a deleted file path still blocks. | No; listed as a warning. |
 | Never in this repository, though it names this repository's own package or directory (check by hand) | A dotted name rooted in the repository's own package that the package never had (`httpx.Mounts`), or a path missing under a directory that exists, unless `.gitignore` excludes it. Usually a doc error. | No; an added doc line naming one is listed as a warning. |
 | Never in this repository | No commit to the repository's own code ever held it: another system's name, a user's config file, or a typo. A run counts these and `--unknown` lists them. A name the code never holds whole but builds from parts (a metric from a namespace and a name) is listed apart as probably live. In a shallow clone the heading reads "Not in the last N commits", because a name may have left before the clone's oldest commit. | No; an added doc line naming one is listed as a warning. |
+| Never interface text as written | A marked label no catalog or code ever held in that form: emphasis, another product's interface, or a typo. A run counts these and `--unknown` lists them. | No; an added doc line quoting one is listed as a warning. |
 | Prose name (`--noisy` only) | A code-shaped word outside backticks. | No |
 
 Gage judges only code-shaped text: a qualified name (`Policy.backoff`), snake_case, camelCase, PascalCase, a call (`backoff()`), or a file path with a known extension or a trailing slash. It also reads an mkdocstrings line (`::: package.Name`) as a citation. It leaves alone a plain word in backticks, an environment variable in capitals, a command, a URL, a host name, and anything inside a fenced code block.
@@ -291,7 +324,10 @@ Names match by segment. `RetryPolicy.max_retries` counts as present when both `R
 | `this store's locket.json is not trusted` | Locket ignores a store's settings until a person trusts them. | Run `locket trust` in the store yourself, at a terminal. |
 | `Locket's walk of this store stopped at its size limit` | Locket reads at most 4,000 Markdown files or 64 MB per store, and this store holds more, so its list is partial. | Move bulk folders out of the store, or list them under `excluded_dirs` in `locket.json` (`locket help manifest`). |
 | `this is a Locket store, but locket is not on PATH` | The folder has a `locket.json`, and this shell can't find `locket`. | Install Locket, or run Gage where `locket` is on PATH. |
-| `… was not found in the newest 20,000 commits` | `check` dates a name an added line cites from recent history only, so one removed earlier warns. | Pass `--full-history` to date it; it then blocks if it is drift. |
+| `… is not in the newest 20,000 commits` | `check` dates a name an added line cites from recent history only, so one removed earlier warns as `added-unwindowed`. | Pass `--full-history` to date it; it then blocks if it is drift. Or keep a [removal cache](#keep-a-removal-cache), which reads all of history. |
+| `reading N commits into the removal cache` | The first run with `GAGE_CACHE` on reads the history the cache lacks. | Nothing; later runs read only new commits. |
+| `the removal cache … was unreadable; starting it again` | The cache file was damaged or is not Gage's. | Nothing; Gage rebuilds it, reading all of history once. |
+| `the removal cache in … could not be used` | The cache directory cannot be written: permissions, a full disk, or a lock held past two minutes. | Fix the directory, or point `GAGE_CACHE` at another; the run already walked history without the cache. |
 | `Shallow clone: history shows removals for the last N commits` | The clone is shallow, so a name that left before its oldest commits cannot be dated and reads as not found. | Fetch full history (`git fetch --unshallow`, or `fetch-depth: 0`). |
 
 Exit codes:
