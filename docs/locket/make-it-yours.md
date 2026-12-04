@@ -141,7 +141,7 @@ That sets Locket's own model. To set it for every Panoply piece that does not se
 locket configure embedder --model nomic-embed-text --global
 ```
 
-Locket reads its own section first, then the global settings, then the shipped default. If Grille sets its own model, a `--global` change does not reach Grille, and the command says so.
+Locket reads its own section first, then the global settings, then the shipped default, and an environment variable beats all three; [Panoply settings](../settings.md) explains the layers. If Grille sets its own model, a `--global` change does not reach Grille, and the command says so.
 
 The model must already be pulled (`ollama pull nomic-embed-text`). Locket asks ollama before writing and refuses a model it does not have, or one that is not an embedding model.
 
