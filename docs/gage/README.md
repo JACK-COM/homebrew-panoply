@@ -150,9 +150,9 @@ gage scope docs/blog/                     # the rule behind each doc under a pat
 export GAGE_CACHE=1
 ```
 
-With `GAGE_CACHE` set, Gage records what each commit's diff removed in one file per repository under `~/.cache/gage/` (`$XDG_CACHE_HOME/gage/`), and every later run reads only the commits it has not seen. The first run reads all of history once and says so on stderr; after that, a run costs the new commits and a lookup, including for a name the code never held. Set `GAGE_CACHE` to a directory to keep the files there instead, which suits a CI cache step.
+With `GAGE_CACHE` set, Gage records what each commit's diff removed in one file per repository under `~/.cache/gage/` (`$XDG_CACHE_HOME/gage/`), and every later run reads only the commits it has not seen. The first run reads all of history once and says so on stderr; after that, a run costs the new commits and a lookup, including for a name the code never held. Set `GAGE_CACHE` to a directory to keep the files there instead, which suits a CI cache step. `gage cache` reads whatever history the cache lacks and exits, so a scheduled job or a job on the default branch keeps it warm for the next run.
 
-The cache holds facts about commits, never answers, so it cannot go stale: a run still dates each name to the first commit in its own history that removed it, exactly as without the cache. A rebase or force-push only adds commits to read. Delete the directory to start over, or unset `GAGE_CACHE` to stop using it. A cache file Gage cannot read is started again with a notice. When the cache directory itself cannot be used (no permission, a full disk), the run walks history as it would without the cache, window included, and says so. A cache built under settings no run has used for 30 days is deleted.
+The cache holds facts about commits, never answers, so it cannot go stale: a run still dates each name to the first commit in its own history that removed it, exactly as without the cache. A rebase or force-push only adds commits to read. Delete the directory to start over, or unset `GAGE_CACHE` to stop using it. A cache file Gage cannot read is started again with a notice. When the cache directory itself cannot be used (no permission, a full disk), the run walks history as it would without the cache, window included, and says so. Editing the attributes or settings that decide what a diff shows (`linguist-vendored`, `linguist-generated`, `diff`, `binary`, a macro that sets one, or `diff.*` configuration) starts the cache over, reading all of history once; declaring catalogs or labels does not. The old reading is deleted when no run has used it for 30 days, and the file then shrinks back.
 
 ### Choose what Gage reads
 
@@ -204,13 +204,15 @@ doc/**              gage-label=bold
 ```
 
 - `gage-catalog` marks a file of interface strings: gettext (`.po`, `.pot`, read by `msgid`), Apple `.strings`, `.xcstrings` and `.stringsdict`, Android and .NET resources, Qt `.ts`, XLIFF, JSON and `.arb`, YAML, and `.properties`. Mark the source-language catalog; a translation holds the same strings and only slows the run.
-- `gage-label` names the markers, comma-separated: `bold` (`**Save**`, `__Save__`, `<b>`, `<strong>`), `italic`, `quote` (“Save” or "Save"), `guilabel` (the `:guilabel:` and `:menuselection:` roles of reStructuredText and MyST), `code` (backticked text, below), and `tag-Name` for an element such as `<UiText>Save</UiText>`.
+- `gage-label` names the markers, comma-separated: `bold` (`**Save**`, `__Save__`, `<b>`, `<strong>`), `italic`, `quote` (“Save” or "Save"), `guilabel` (the `:guilabel:` and `:menuselection:` roles of reStructuredText and MyST), `code` (backticked text, below), `tag-Name` for an element such as `<UiText>Save</UiText>`, and `shortcode-name:attr` for a site generator's shortcode that passes the catalog's own string (below).
 
 A menu path splits into its labels (`Settings > General`, `File --> Save`, `→`, `»`). Matching ignores case, spacing, a trailing ellipsis or colon, and an access key's `&` or `_`. A gettext string with a context (`Pipelines|Run pipeline`) also holds the label after its last `|`, and a catalog string's placeholders (`%{name}`, `%s`, `{0}`) stand for any text, so `Delete %{name}` covers `Delete project`. Interface text nobody translated counts too: a label the code shows whole, as a string literal or an element's text, is live.
 
 Drift asks more. Gage reports a label as gone only when the doc quotes, case included, a string a commit took out of a catalog, and it names that commit. A label never held in that form (emphasis, another product's button, a typo) is counted, `--unknown` lists them, and `check` warns on an added line quoting one. A change that takes a label out of every catalog blocks while a doc still quotes it, and so does an added doc line quoting a label that left earlier.
 
 Under `code`, the catalogs decide what a backticked span is: one a catalog holds or held is interface text, checked as a label and never as a code name; any other is a code name as usual.
+
+Some sites look interface text up at build time with a shortcode, such as a Hugo site's `{{< label key="Settings|Save changes" >}}`. The shortcode passes the catalog's string itself, so `gage-label=shortcode-label:key` reads the `key` attribute of every `label` shortcode, in the `{{< >}}` and `{{% %}}` forms, and compares it with the catalog's strings whole: case, context, punctuation and placeholders count, and only spacing is ignored. Without `:attr`, Gage reads the shortcode's first quoted argument (`{{< label "Save" >}}`) or the text it encloses (`{{< label >}}Save{{< /label >}}`). Gage reads a shortcode written on one line, with its value in double quotes. A key no catalog holds is counted like any unknown label, and a change that takes it out of the catalog blocks.
 
 `gage scope` lists the catalogs and markers it found, and refuses a marker it does not know by name. A label the docs leave unmarked, such as a page title in plain text, is one Gage cannot see.
 
@@ -229,7 +231,7 @@ Any hook runner works the same way, because Gage is a command with an exit code.
 
 ### Guard pull requests
 
-Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action). Install ast-grep on the runner too, so CI reads code comments as your own machine does. On a large repository, set `GAGE_CACHE` to a directory your CI caches between jobs (keyed by branch, restoring from the default branch's), so each job reads only the commits since the last.
+Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base and cannot date a name removed before its oldest commit, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action); on a large repository, use a treeless clone and the cache, below. Install ast-grep on the runner too, so CI reads code comments as your own machine does. On a large repository, set `GAGE_CACHE` to a directory your CI caches between jobs (keyed by branch, restoring from the default branch's), so each job reads only the commits since the last.
 
 To see the flags on the change itself, write a report your CI shows inline. The exit code is the same in every format.
 
@@ -254,6 +256,26 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
 ```
+
+On a large repository, clone without trees and restore the cache. A treeless clone (`--filter=tree:0`, or `filter: tree:0` with `fetch-depth: 0` on the checkout action) holds every commit and fetches a commit's files only when something reads them. Gage reads history from the cache, so it fetches files only for the commits the cache lacks. On a public repository of 72,000 commits, a full clone moved 677 MB in 80 seconds; a treeless clone moved 86 MB in 15 seconds and, with the cache restored, dated a name in 2 seconds. Without the cache the same check fetched files for every commit and was stopped after 50 minutes, so never run a treeless clone without one.
+
+```yaml
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: tree:0
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/gage
+          key: gage-${{ github.run_id }}
+          restore-keys: gage-
+      - run: gage check "origin/$BASE...HEAD" --format github
+        env:
+          BASE: ${{ github.base_ref }}
+          GAGE_CACHE: ${{ runner.temp }}/gage
+```
+
+A pull request restores the newest cache its branch or the default branch saved. Run the same steps with `gage cache` in place of `gage check` on every push to the default branch, so a pull request's cache lacks only its own commits. The cache file grows with history, between 50 and 110 MB per 100,000 commits on the repositories measured so far, and every job moves it whole.
 
 To gate one group of docs, select it by front matter. `gage check origin/main...HEAD --where category=api` checks only the docs whose YAML front matter sets `category: api`, or lists `api` under it; repeat a key to accept more values, and add keys to require each. Values match as written, so `on` is the text `on`. Every run prints how many docs it selected of how many it could have, so the CI log shows what the gate covered, and `gage scope --where category=api` previews the selection. The check reads the front matter on both sides of the change and follows renames, so a pull request cannot move a doc out of the group to get it past the gate. It blocks on a doc that might belong to the group but whose front matter Gage could not judge, and on a change that removes the group's last doc; `--allow-empty` passes that change with a notice. A selection that matches nothing on either side is an error that names the cause: no front matter, a value no doc has, or a scope rule leaving the matches out.
 
@@ -351,6 +373,8 @@ Names match by segment. `RetryPolicy.max_retries` counts as present when both `R
 | `the removal cache … was unreadable; starting it again` | The cache file was damaged or is not Gage's. | Nothing; Gage rebuilds it, reading all of history once. |
 | `the removal cache in … could not be used` | The cache directory cannot be written: permissions, a full disk, or a lock held past two minutes. | Fix the directory, or point `GAGE_CACHE` at another; the run already walked history without the cache. |
 | `Shallow clone: history shows removals for the last N commits` | The clone is shallow, so a name that left before its oldest commits cannot be dated and reads as not found. | Fetch full history (`git fetch --unshallow`, or `fetch-depth: 0`). |
+| `This clone is shallow: only its newest N commits show what they removed` | `check` found a name on an added line that the clone's short history does not date, so it warns as `added-shallow` and does not call it a name the repository never had. | Fetch full history, or use a treeless clone with the cache ([Guard pull requests](#guard-pull-requests)). |
+| `GAGE_CACHE is not set, so there is no cache to fill` | `gage cache` ran with the cache off. | Set `GAGE_CACHE` to `1` or to a directory. |
 
 Exit codes:
 
