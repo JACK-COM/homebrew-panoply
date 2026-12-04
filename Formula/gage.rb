@@ -4,8 +4,8 @@ class Gage < Formula
   desc "Catches docs that drifted from the code they describe"
   homepage "https://github.com/JACK-COM/gage"
   # scripts/release.sh in the gage repository sets url and sha256 at each release
-  url "https://github.com/JACK-COM/gage/archive/refs/tags/v0.14.0.tar.gz"
-  sha256 "d315db2dcb0b05875b8a66e232a843864e231585f30e0e45ad6288b60edee242"
+  url "https://github.com/JACK-COM/gage/archive/refs/tags/v0.14.1.tar.gz"
+  sha256 "82c142ad60c9d8f9c95c8791579dc3491c79c5270a0e8ada439f9c09577fa067"
   license "MIT"
 
   depends_on "python@3.14"
