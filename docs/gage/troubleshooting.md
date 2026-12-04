@@ -22,6 +22,7 @@
 | `This clone is shallow: only its newest N commits show what they removed` | `check` found a name on an added line that the clone's short history does not date, so it warns as `added-shallow` and does not call it a name the repository never had. | Fetch full history, or use a treeless clone with the cache ([Run Gage in CI](ci.md#large-repositories)). |
 | `GAGE_CACHE is not set, so there is no cache to fill` | `gage cache` ran with the cache off. | Set `GAGE_CACHE` to `1` or to a directory. |
 | `ast-grep refused rules for …` | ast-grep rejected a language row's rules, usually after an upgrade renamed a node kind, so Gage read that code as text. | `gage languages check LANG` names each rule; [fix the row](make-it-yours.md#fix-a-language-after-an-ast-grep-upgrade). |
+| `Marked gage-catalog but not tracked by git, so not read` | Gage reads only tracked files, and the catalog it names has never been staged. | `git add` the catalog. |
 | `Your languages: …` | A language row in the Panoply settings has a problem, so Gage left it out or moved an extension. | Fix the row and add it again with `gage languages add` ([Customize](make-it-yours.md)). |
 
 ## Exit codes
