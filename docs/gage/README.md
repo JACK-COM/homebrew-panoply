@@ -231,7 +231,29 @@ Any hook runner works the same way, because Gage is a command with an exit code.
 
 Run `gage check origin/main...HEAD` in CI. A shallow clone has no merge base, so fetch full history first (`fetch-depth: 0` on GitHub's checkout action). Install ast-grep on the runner too, so CI reads code comments as your own machine does. On a large repository, set `GAGE_CACHE` to a directory your CI caches between jobs (keyed by branch, restoring from the default branch's), so each job reads only the commits since the last.
 
-To see the flags on the change itself, write a report your CI shows inline. `gage check origin/main...HEAD --format codequality > gl-code-quality-report.json` gives GitLab's Code Quality format, with blocking flags as blockers. `--format junit` gives JUnit XML, which most other CI systems read: one test per doc, failing where a flag blocks. The exit code is the same in every format.
+To see the flags on the change itself, write a report your CI shows inline. The exit code is the same in every format.
+
+- **GitHub Actions:** `gage check origin/$BASE...HEAD --format github` prints each flag as a note GitHub places on the pull request's diff, a blocking flag as an error and one to check by hand as a warning, then the usual report. GitHub shows ten notes of each kind per step and fifty per job; the log holds every flag. Notes name paths from the repository's top level, which GitHub reads against its workspace, so check out the repository at the workspace root (`actions/checkout` without `path:`).
+- **GitLab:** `gage check origin/main...HEAD --format codequality > gl-code-quality-report.json` gives the Code Quality format, with blocking flags as blockers; declare the file under `artifacts: reports: codequality`.
+- **Any CI that reads test results:** `--format junit` gives JUnit XML. A doc with nothing blocking is one passing test; each blocking flag is a failing test carrying the doc's `file` and `line`, so a reporter that reads those attributes, such as `mikepenz/action-junit-report`, places it on the diff. A reporter that finds a failure's place from a stack trace instead, such as `dorny/test-reporter`, lists the failures without placing them.
+
+A GitHub Actions job:
+
+```yaml
+on: pull_request
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv tool install git+https://github.com/JACK-COM/gage && uv tool install ast-grep-cli
+      - run: gage check "origin/$BASE...HEAD" --format github
+        env:
+          BASE: ${{ github.base_ref }}
+```
 
 To gate one group of docs, select it by front matter. `gage check origin/main...HEAD --where category=api` checks only the docs whose YAML front matter sets `category: api`, or lists `api` under it; repeat a key to accept more values, and add keys to require each. Values match as written, so `on` is the text `on`. Every run prints how many docs it selected of how many it could have, so the CI log shows what the gate covered, and `gage scope --where category=api` previews the selection. The check reads the front matter on both sides of the change and follows renames, so a pull request cannot move a doc out of the group to get it past the gate. It blocks on a doc that might belong to the group but whose front matter Gage could not judge, and on a change that removes the group's last doc; `--allow-empty` passes that change with a notice. A selection that matches nothing on either side is an error that names the cause: no front matter, a value no doc has, or a scope rule leaving the matches out.
 
