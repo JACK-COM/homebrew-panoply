@@ -152,7 +152,7 @@ Gage then records what each commit's diff removed, in one file per repository un
 
 - In CI, set `GAGE_CACHE` to the directory your cache step saves.
 - `gage cache` fills the cache and exits, so a scheduled job can keep it warm.
-- `gage cache --prune` also drops what an older Gage version, scope or `.gitattributes` setting left in the cache, which otherwise stays 30 days.
+- `gage cache --prune` also drops what an older Gage version, scope or `.gitattributes` setting left in the cache, which otherwise stays 30 days. Run it when no other Gage run uses the same cache directory: a run whose walk it drops falls back to reading history.
 - To stop using the cache, unset `GAGE_CACHE`. To start it over, delete the directory.
 
 ### Choose what Gage reads
