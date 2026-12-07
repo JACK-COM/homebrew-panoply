@@ -23,6 +23,7 @@
 | `could not prune the removal cache in …` | `gage cache --prune` filled the cache but could not drop its older walks, usually because another Gage run held the file. | Nothing; the filled cache is intact, and the next prune or the 30-day expiry drops the old walks. |
 | `GAGE_CACHE is not set, so there is no cache to fill` | `gage cache` ran with the cache off. | Set `GAGE_CACHE` to `1` or to a directory. |
 | `ast-grep refused rules for …` | ast-grep rejected a language row's rules, usually after an upgrade renamed a node kind, so Gage read that code as text. | `gage languages check LANG` names each rule; [fix the row](make-it-yours.md#fix-a-language-after-an-ast-grep-upgrade). |
+| `ast-grep failed on … (no answer within 300s)` | ast-grep stopped answering or disappeared mid-run, so Gage has no structure for that language's code and may miss drift there; the rules are fine. | Rerun; on a very large tree, narrow the run with paths or `--exclude`. |
 | `Marked gage-catalog but not tracked by git, so not read` | Gage reads only tracked files, and the catalog it names has never been staged. | `git add` the catalog. |
 | `Your languages: …` | A language row in the Panoply settings has a problem, so Gage left it out or moved an extension. | Fix the row and add it again with `gage languages add` ([Customize](make-it-yours.md)). |
 
