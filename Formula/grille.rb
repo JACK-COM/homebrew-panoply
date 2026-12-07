@@ -3,8 +3,8 @@ class Grille < Formula
 
   desc "Shows an agent only the pages that answer its question, withholding injections"
   homepage "https://github.com/JACK-COM/grille"
-  url "https://github.com/JACK-COM/grille/archive/refs/tags/v0.7.4.tar.gz"
-  sha256 "f33531bf291862660b33484fbd6f658945722796c7346252c4edd76e9578bfb4"
+  url "https://github.com/JACK-COM/grille/archive/refs/tags/v0.7.5.tar.gz"
+  sha256 "e74bc19c3a5a969eaeaf771196ec9bc2a758f27e9893c486451819ba079947a8"
   license "MIT"
 
   depends_on "numpy"
