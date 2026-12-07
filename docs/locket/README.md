@@ -165,7 +165,7 @@ Two things `doctor` cannot see:
 brew update && brew upgrade locket && locket migrate
 ```
 
-`locket migrate` finishes whatever a release needs from your machine, such as moving an older settings file to where the new version keeps it. It does nothing when nothing is pending, so run it after every upgrade. `locket doctor` names a step still waiting.
+`locket migrate` finishes whatever a release needs from your machine, such as rebuilding an index or clearing caches an older version left behind. It does nothing when nothing is pending, so run it after every upgrade. `locket doctor` names a step still waiting.
 
 ## Uninstall
 

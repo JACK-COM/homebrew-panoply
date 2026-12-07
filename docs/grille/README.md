@@ -170,7 +170,7 @@ Two things `check` cannot see:
 brew update && brew upgrade jack-com/panoply/grille && grille migrate
 ```
 
-`grille migrate` finishes whatever a release needs from your machine, such as moving older settings to where the new version keeps them. It does nothing when nothing is pending, so run it after every upgrade.
+`grille migrate` finishes whatever a release needs from your machine. It does nothing when nothing is pending, so run it after every upgrade.
 
 ## Uninstall
 
