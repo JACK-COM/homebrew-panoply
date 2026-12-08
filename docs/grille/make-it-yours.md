@@ -30,7 +30,7 @@ A setting that runs a program (a scorer, a relay fallback, turning ollama autost
 
 ## Ranking
 
-Grille ranks pages by meaning with the same embedder [Locket](../locket/README.md) uses: ollama serving `embeddinggemma-2:270m`, or onnxruntime running the same model in the virtualenv the Panoply pieces share. If Locket already has one, Grille uses it. Without either, Grille ranks by shared words and says so.
+Grille ranks pages by meaning with the same embedder [Locket](../locket/README.md) uses: ollama serving `embeddinggemma-2:270m`, or onnxruntime running the same model in the virtualenv the Panoply pieces share. If Locket already has one, Grille uses it. Without either, Grille ranks by shared words and says so. If the onnxruntime model's first download stops with a message, Locket's guide explains each one: [When the model download stops](../locket/make-it-yours.md#when-the-model-download-stops).
 
 The embedder settings live in `~/.panoply/config.json`, which every Panoply piece reads, not in `grille.json`. `grille configure embedder` on its own shows the embedder Grille uses and where each value comes from. To give Grille its own model, apart from the one the other pieces use:
 
