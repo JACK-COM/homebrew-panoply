@@ -127,6 +127,20 @@ Locket uses the first of these that responds:
 
 `locket embedder` shows which one answers on this machine. After any change, run `locket index all` to read your stores again.
 
+### When the model download stops
+
+The onnxruntime model comes down once, from huggingface.co, the first time a command needs it. Each file is checked as it arrives and dropped the moment a check fails, so an oversized or stalled download is cut off before it can fill your disk or hold a hook open. Only the file that failed is dropped; files already verified stay, and the next command that needs the model fetches the rest. The message names the check:
+
+| Message | What happened | What to do |
+|---|---|---|
+| `cannot fetch https://huggingface.co/…` | This machine cannot reach huggingface.co, or the connection dropped mid-file. | Run the command again. Behind a firewall, place the files by hand: `locket doctor` lists each file's address and the path to put it at. |
+| `arrived at under 64 KiB a minute` | The connection slowed to a trickle. | Run `locket index all` again on a better connection. On a link that stays slow, place the files by hand as above. |
+| `arrived incomplete or altered` or `ended at … of … bytes` | The connection ended early, or the bytes did not match the published file, as when a proxy or captive portal answers in huggingface.co's place. | Open huggingface.co in a browser to clear a portal, then run the command again. If it repeats, place the files by hand as above. |
+| `ran past … bytes` or `declares … bytes, past its …` | Something sent more than the file holds, which a runaway or hostile server can do. | Run the command again. If it repeats, place the files by hand as above. |
+| `runs on a deadline (PANOPLY_DEADLINE)` | The command that needed the model has a time limit, and the download outlasted it. | Run `locket index all` from a terminal once. |
+
+With ollama 0.36 or later, `ollama pull embeddinggemma-2:270m` avoids this download entirely, since ollama pulls from its own registry.
+
 ### Use a different embedder
 
 The embedder settings live in `~/.panoply/config.json`, the one settings file every Panoply piece reads. Every way Locket runs reads it: your terminal, your agent's hooks, the Claude Desktop server. One command changes all of them:
