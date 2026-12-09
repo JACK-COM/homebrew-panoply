@@ -314,6 +314,8 @@ augur calibrate items.json --holdout 0.3 --write
 
 Change the backend, the model, or the question's type, instructions or options, and the reply carries no `calibration`, which is your sign to measure again.
 
+Where the threshold was already decided, weighing what each kind of mistake costs, `--cut 0.3 --write` stores that one with its measured precision and recall instead of choosing a new one.
+
 ### Compare two runs
 
 After changing a question, a model or a backend, compare against the run before:

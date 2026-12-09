@@ -46,7 +46,7 @@ Grille no longer reads an `embed` section in `grille.json`, and `grille check` l
 
 The pattern screen catches the usual ways a page addresses an agent. `--score` adds a model's judgment on top: it asks a **scorer** whether each returned page tries to make an automated reader act, and withholds a page that scores at or above a **threshold**.
 
-The default scorer is [Augur](../augur/README.md). Its threshold, 0.3, was measured on web pages labelled by hand, and ships with Grille. Install Augur and `--score` works:
+The default scorer is [Augur](../augur/README.md), on its pinned `jev` model. Its threshold, 0.3, was measured on web pages labelled by hand, and ships with Grille. When Augur has a threshold of its own on record for that model and Grille's question, from [`augur calibrate --write`](../augur/make-it-yours.md#keep-a-threshold), its reply carries it, and Grille takes it when it is lower than 0.3, never when it is higher: a missed injection costs more than a page withheld. Without one, `--score` says the threshold is unmeasured for the model that answered. Install Augur and `--score` works:
 
 ```sh
 brew install jack-com/panoply/augur
