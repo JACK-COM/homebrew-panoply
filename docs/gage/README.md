@@ -201,10 +201,11 @@ locale/messages.pot gage-catalog
 doc/**              gage-label=bold
 ```
 
-- `gage-catalog` marks a file of interface strings: gettext (`.po`, `.pot`), Apple `.strings`, `.xcstrings` and `.stringsdict`, Android and .NET resources, Qt `.ts`, XLIFF, JSON and `.arb`, YAML, and `.properties`. Mark only the source-language catalog: a translation holds the same strings and only slows the run.
+- `gage-catalog` marks a file of interface strings: gettext (`.po`, `.pot`), Apple `.strings`, `.xcstrings` and `.stringsdict`, Android and .NET resources, Qt `.ts`, XLIFF, JSON and `.arb`, YAML, and `.properties`. Mark only the source-language catalog. A translation often keeps a string after the source drops it, so its strings never keep a label live.
+- `gage-echo` marks any other file that repeats interface strings, such as a test snapshot, so that its copies never keep a label live. Translation files (`.po`, `.pot`, `.strings`, `.stringsdict`, XLIFF and `.resx`) that you leave unmarked are treated this way already; mark one `-gage-echo` to read it as code instead.
 - `gage-label` names the markers, comma-separated: `bold` (`**Save**`), `italic`, `quote` (“Save”), `guilabel` (reStructuredText and MyST roles), `code` (backticked text a catalog holds), `tag-Name` for an element such as `<UiText>Save</UiText>`, and `shortcode-name:attr` for a site generator's shortcode, such as Hugo's `{{< label key="Settings|Save changes" >}}` under `shortcode-label:key`.
 
-When a commit removes a label from the catalogs while a doc still quotes it, Gage reports the label as gone and names that commit, and `check` blocks the change. `gage scope` lists the catalogs and markers it found, and names a marked catalog git does not track, which no run reads until you stage it.
+When a commit removes a label from the catalogs while a doc still quotes it, Gage reports the label as gone and names that commit, and `check` blocks the change. `gage scope` lists the catalogs and markers it found, names a marked catalog git does not track, which no run reads until you stage it, and, when docs mark labels, lists the translation files it reads as echoes.
 
 ### Guard commits and pull requests
 
