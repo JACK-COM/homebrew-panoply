@@ -270,7 +270,7 @@ A probability means little until you know how it behaves on your own examples. `
 }
 ```
 
-An item may also carry a `class` to group results by, a `subject` and `siblings` to name what the text is about, and a label of `null` for an example you have not decided. Use real examples, including the close calls: four easy ones prove only that the setup works.
+An item may also carry a `class` to group results by, a `subject` and `siblings` to name what the text is about, and a label of `null` for an example you have not decided. A `choice` question's label is the name of the option that is right, such as `"labels": {"kind": "fruit"}`. Use real examples, including the close calls: four easy ones prove only that the setup works.
 
 ### Read the result
 
@@ -282,15 +282,37 @@ augur calibrate items.json --out run-a/
 calibration on backend jev: 4 items x 1 run(s), 1 question(s), 1,428 input tokens, $0.0001, 0s
 
 [likes_fruit]
-  AUROC 1.000   positives n=2 min 0.96 mean 0.97   negatives n=2 max 0.02 mean 0.01
+  AUROC 1.000 [1.000, 1.000]   positives n=2 min 0.96 mean 0.97   negatives n=2 max 0.02 mean 0.01
+  cut 0.960 [0.960, 0.980] for recall >= 0.95: precision 1.000 recall 1.000  FP 0 of 2  FN 0 of 2
+  Brier 0.001  ECE 0.020 over 2 reliability bins (in the summary file); read beside the bins, never alone
 ```
 
-- **AUROC** is how often a true example scores above a false one. 1.0 is perfect separation, and 0.5 is a coin toss.
-- **positives min** is the lowest score any true example got, and **negatives max** the highest any false one got. A threshold between the two gets every labelled example right. Where they overlap, a threshold trades one kind of mistake for the other, and choosing where is your call.
+- **AUROC** is how often a true example scores above a false one. 1.0 is perfect separation, and 0.5 is a coin toss. The brackets hold its 95% range across resamples of your examples: a wide range means too few examples to trust the figure.
+- **positives min** is the lowest score any true example got, and **negatives max** the highest any false one got. A threshold between the two gets every labelled example right. Where they overlap, a threshold trades one kind of mistake for the other.
+- **cut** is the highest threshold that still catches the share of true examples `--recall` asks for (0.95 unless you say otherwise), with the false positives it lets through and the false negatives it misses.
+- **Brier** and **ECE** say how far a `noul`'s probabilities are from how often they turn out true: an ECE of 0.1 means that, on average, a probability sits 0.1 away from how often answers near it turn out true. `summary-<backend>.json` in the `--out` folder holds the bins behind it.
+
+A `choice` question reports its accuracy, its log-loss and, per option, how well that option's probability separates the examples labelled with it.
 
 `--runs 3` asks each item three times and averages, which shows how steady the answers are. `--limit` and `--questions` run a quick subset.
 
 Each answer is written to `results-<backend>.jsonl` in the `--out` folder as it lands. If a run is interrupted, run the same command again with `--resume`: it asks only what was left unasked, and asks a failed item once more.
+
+### Keep a threshold
+
+A cut chosen on the same examples it is scored on looks better than it is. `--holdout 0.3` chooses the cut on about 70% of your examples and reports how it does on the other 30%, the same ones on every run.
+
+```sh
+augur calibrate items.json --holdout 0.3 --write
+```
+
+`--write` stores each cut under `~/.augur`, tied to the backend, the model and the question as you wrote it. From then on, `augur ask` adds the stored cut to its reply under `calibration`, beside the answer:
+
+```json
+"calibration": {"likes_fruit": {"threshold": 0.96, "recall_target": 0.95, "auroc": 1.0, "measured": "2026-12-09", ...}}
+```
+
+Change the backend, the model, or the question's type, instructions or options, and the reply carries no `calibration`, which is your sign to measure again.
 
 ### Compare two runs
 
@@ -300,7 +322,7 @@ After changing a question, a model or a backend, compare against the run before:
 augur calibrate items.json --backend laya --out run-b/ --compare run-a/means-jev.json
 ```
 
-It shows how far each item moved, so you can see which examples the change helped and which it broke.
+It shows how far each item moved, so you can see which examples the change helped and which it broke. Add `--disagree 0.5` to list the examples the two runs land on opposite sides of 0.5 for: the ones worth labelling first when you are deciding between two models.
 
 ## Use it from Python
 
