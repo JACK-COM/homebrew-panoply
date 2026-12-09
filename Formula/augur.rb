@@ -3,8 +3,8 @@ class Augur < Formula
 
   desc "Asks a decision model typed questions and returns calibrated probabilities"
   homepage "https://github.com/JACK-COM/augur"
-  url "https://github.com/JACK-COM/augur/archive/refs/tags/v0.8.5.tar.gz"
-  sha256 "becda44b3336f442e066205e260b724fcf3752c5b6d44c0f1227fa10e6f7d35c"
+  url "https://github.com/JACK-COM/augur/archive/refs/tags/v0.9.0.tar.gz"
+  sha256 "f674850a503e71f963f39cdef00640b3751a6a81851926c9bad1000483a67a51"
   license "MIT"
 
   depends_on "numpy"
