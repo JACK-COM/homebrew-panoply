@@ -266,6 +266,16 @@ When Locket cannot find a source, it skips with a line saying so.
 
 It counts tokens and nothing else. Prices go stale, a subscription is not billed per token, and neither host publishes its plan limits in a place Locket can check. For more on Claude Code alone, [ccusage](https://github.com/ccusage/ccusage) goes further.
 
+## The project-dev skill
+
+Locket ships `project-dev`, a skill that tells an agent how to open, plan, work in and close a session on a project so the next session can resume from the project's files alone. It names the files a project keeps, from the session summary to the rulings ledger, and Locket's write gate enforces their names. To give your agent the skill, link it into the agent's skills folder:
+
+```sh
+ln -s "$(brew --prefix locket)/libexec/skills/project-dev" ~/.claude/skills/
+```
+
+The link follows every upgrade, so the skill stays in step with the checks it describes. Locket refuses an agent's edit through the link, because the next upgrade would replace it; to change the skill for yourself, copy the folder in place of the link instead.
+
 ## Council stores
 
 Each host's home folder is its **council store**: `~/.claude` for Claude Code, named `council`, `~/.codex` for Codex, named `codex`, and `~/.hermes` for Hermes, named `hermes`. Its rules, skills and memory are checked as one store, so a rule that restates a memory fact is caught like a second memory file would be. Trigger rows in `~/.claude` fire in every project, which makes it the place for lessons that apply everywhere. There is one council store per host, and Locket looks for it in its default location, or for Codex in the folder `CODEX_HOME` names.
