@@ -107,6 +107,31 @@ The first two are added to `sources`, so `find` ranks their rows beside your mar
 Run `locket help scan` for an explanation of every key. 
 To manually edit a manifest in a code editor, `locket schema` writes a schema your editor can use for hints, and `locket schema <folder>` checks a store's manifest.
 
+### Records: markdown files with a shape
+
+Some markdown files are structured: a plan with a checklist of phases, a research log whose entries each start with a date, a journal whose newest entry goes on top. The manifest's `record_schemas` key gives each such file its shape, and Locket judges every change to it against that shape:
+
+```json
+"record_schemas": [
+  {"pattern": "plans/*.md", "schema": {
+    "headings": ["^## Phases$"],
+    "sections": [
+      {"at": "^## Phases$", "line": ["- \\[[ x]\\] \\d+\\. .+"], "entries": "bottom", "removal": "in-place"}
+    ],
+    "deletion": {"unless": "^- \\[ \\] "}
+  }}
+]
+```
+
+This plan must keep its `## Phases` heading. Each line under it is a numbered checkbox, a new phase goes at the bottom, and a phase may be ticked or reworded where it stands but never removed. A finished plan may be deleted whole, but a plan with an unticked phase may not.
+
+- A change that breaks a line's shape or a required heading is refused as it is written.
+- An entry in the wrong place, or one removed against its section's rule, is a warning in a session you supervise. It is refused in an unattended run.
+- `locket conform --show <file>` prints the shape a file must keep, and `locket conform <file>` checks one as it stands.
+- An agent that writes through the shell rather than its edit tools gets no check as it writes. `locket conform --before <copy>` compares a saved copy with the file afterwards, so a scheduled job can be checked after it runs.
+
+`locket help manifest` lists every key a schema can take.
+
 ## The embedder
 
 An **embedder** turns a sentence into a position in meaning, so that "*we ship from main*" and "*deploys happen off the main branch*" land close together.

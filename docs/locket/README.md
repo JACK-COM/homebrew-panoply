@@ -30,7 +30,10 @@ Is the following sequence familiar?
 2. **Your agent keeps repeating the same mistake.** 
    * A trigger row lets you write the lesson once and have it put to the agent every time the risky command comes up.
 
-3. **You're on a mad quest for optimization**
+3. **Your agent keeps structured files that drift from their format**, such as a plan with a checklist of phases or a dated log.
+   * A [record schema](make-it-yours.md#records-markdown-files-with-a-shape) gives the file its shape, and a write that breaks it is refused.
+
+4. **You're on a mad quest for optimization**
    * `locket usage` shows what your agents spend, day by day and project by project. All derived and stored locally.
 
 <details>
