@@ -123,12 +123,12 @@ Some markdown files are structured: a plan with a checklist of phases, a researc
 ]
 ```
 
-This plan must keep its `## Phases` heading. Each line under it is a numbered checkbox, a new phase goes at the bottom, and a phase may be ticked or reworded where it stands but never removed. A finished plan may be deleted whole, but a plan with an unticked phase may not.
+This plan must keep its `## Phases` heading. Each line under it is a numbered checkbox, a new phase goes at the bottom, and a phase is ticked or reworded where it stands, never removed. Deleting the whole plan is allowed once every phase is ticked.
 
 - A change that breaks a line's shape or a required heading is refused as it is written.
 - An entry in the wrong place, or one removed against its section's rule, is a warning in a session you supervise. It is refused in an unattended run.
 - `locket conform --show <file>` prints the shape a file must keep, and `locket conform <file>` checks one as it stands.
-- An agent that writes through the shell rather than its edit tools gets no check as it writes. `locket conform --before <copy>` compares a saved copy with the file afterwards, so a scheduled job can be checked after it runs.
+- A write through the shell is checked only afterwards, since Locket sees an agent's edit tools as they write. `locket conform --before <copy>` compares a saved copy with the file afterwards, so a scheduled job can be checked after it runs.
 
 `locket help manifest` lists every key a schema can take.
 
