@@ -7,24 +7,24 @@
 
 # Locket
 
-*Remember who you are.* A locket is a small keepsake that preserves a memory. `Locket` keeps an AI agent's memory that way: small, and holding each thing once.
+*Remember who you are.* A locket is a small keepsake that preserves a memory. Locket keeps an AI agent's memory that way: small, and holding each thing once.
 
 Is the following sequence familiar?
 
 1. After learning something new/important, your agent "remembers it" in a markdown file.
-2. Some time later, the agent needs the info from (1). However, it doesn't remember doing (1), so it "re-learns" the solution again... *in a different markdown file*.
+2. Some time later, the agent needs the info from (1). However, it doesn't remember doing (1), so it "re-learns" the solution... *in a different markdown file*.
 3. *Repeat Step (2)*
 
-`Locket` catches the second copy while it is being written, and names the file that already holds the fact so the agent edits that file instead.
+Locket catches the second copy while it is being written, and names the file that already holds the fact, so the agent edits that file instead.
 
-`Locket` can also put a question to your agent at the moment a known mistake is about to repeat. It also includes a convenience helper for counting your Claude Code and/or Hermes token spend.
+Locket can also put a question to your agent at the moment a known mistake is about to repeat. It also counts the tokens your agents spend in Claude Code and Hermes.
 
 **On this page:** [When to use it](#when-to-use-it) · [Install](#install) · [The first five minutes](#the-first-five-minutes) · [Everyday use](#everyday-use) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 **Next page:** [Customize your installation](make-it-yours.md): stores, the embedder, trigger rows, and where usage reads from.
 
 ## When to use it
 
-1. **Your agent keeps its memory, rules or notes as markdown files on disk.** 
+1. **Your agent keeps its memory, rules, or notes as markdown files on disk.** 
    * This includes: Claude Code's `~/.claude` and its per-project memory; Codex's `~/.codex`; Hermes's `~/.hermes`; any markdown folder you point an agent at.
 
 2. **Your agent keeps repeating the same mistake.** 
@@ -40,7 +40,7 @@ Is the following sequence familiar?
 <summary><b>When not to use it</b></summary>
 
 - **Your agent's memory is not markdown files on disk**, such as a vector database or a hosted memory service.
-- You want to know whether a stored fact is still **true**. Locket checks structure: *where* a fact lives and how many times. It cannot tell a true fact from a stale one, and it cannot find two files that contradict each other. Where a fact names code, [Gage](../gage/README.md#use-gage-with-locket) checks that the code still has it.
+- You want to know whether a stored fact is still **true**. Locket checks structure: *where* a fact lives and how many times. It cannot tell a true fact from a stale one, or find two files that contradict each other. Where a fact names code, [Gage](../gage/README.md#use-gage-with-locket) checks that the code still has it.
 - You want prices or plan limits. `locket usage` counts tokens only.
 
 </details>
@@ -64,13 +64,13 @@ The agent finds your memory folders, sets up reading by meaning, asks you before
 The steps your agent follows are written out in [INSTALL-locket.md](https://github.com/JACK-COM/locket/blob/main/src/locket/INSTALL-locket.md), and you can follow them by hand. In short:
 
 1. **Get the command.** Homebrew as above, or `uv tool install git+https://github.com/JACK-COM/locket`, or copy the scripts and run `python3 locket.py install`.
-2. **Tell Locket where your memory is.** Claude Code's, Codex's and Hermes's folders are found on their own. For any other folder, run `locket init <folder>`, and type `yes` when it asks whether to trust the folder. See [Stores](make-it-yours.md#stores).
+2. **Tell Locket where your memory is.** Locket finds Claude Code's, Codex's, and Hermes's folders on its own. For any other folder, run `locket init <folder>`, and type `yes` when it asks whether to trust the folder. See [Stores](make-it-yours.md#stores).
 3. **Give it an embedder**, so it can match a fact written in new words. See [The embedder](make-it-yours.md#the-embedder).
 4. **Register the hooks.** 
    * On Claude Code, `locket install --hooks`. 
    * On Codex, `locket install --codex`, then run `/hooks` in Codex and trust each Locket entry.
    * On Claude Desktop, `locket install --desktop`. Another MCP client takes `locket mcp` as a server entry you add by hand.
-   * On Hermes, paste the lines [INSTALL-locket.md](https://github.com/JACK-COM/locket/blob/main/src/locket/INSTALL-locket.md#step-4-register-the-hooks) gives into `~/.hermes/config.yaml`. 
+   * On Hermes, paste the lines from [INSTALL-locket.md](https://github.com/JACK-COM/locket/blob/main/src/locket/INSTALL-locket.md#step-4-register-the-hooks) into `~/.hermes/config.yaml`. 
 5. **Check it.** `locket doctor`.
 
 ## The first five minutes
@@ -78,14 +78,14 @@ The steps your agent follows are written out in [INSTALL-locket.md](https://gith
 1. Run `locket doctor`. Every row should read `ok`. 
    * A `warn` names something Locket works without.
    * A `fail` names the command that fixes it.
-2. Ask it about a fact you know your agent has written down.\
+2. Ask Locket about a fact you know your agent has written down.\
    The following example checks whether a deployment fact is saved:
    ```sh
    locket find "the project deploys from the main branch"
    ```
    The top of the list is the file most likely to hold that fact already, with a score. Try a different wording of the same fact; with an embedder, the same file should still come first.
 3. Run `locket audit`. It lists **sentence pairs that say the same thing in two different files**.
-   * Read a few. Some will be real copies to merge. An index line restating the file it links to is the index doing its job, so `audit` counts it in its first line and leaves it out of the list.
+   * Read a few. Some will be real copies to merge. An index line restating the file it links to is the index doing its job. `audit` counts such lines in its first line and leaves them out of the list.
    * You can work through the results with your agent, or ignore them for now.
 4. Run `locket usage`. You should see this week's tokens for Claude Code and Hermes, whichever you use.
 
@@ -93,10 +93,10 @@ The steps your agent follows are written out in [INSTALL-locket.md](https://gith
 
 Mostly, you do nothing. The hooks run while your agent works:
 
-- **Before the agent writes a fact into memory**, Locket checks whether another file already holds it. If one does, the agent is told which file, and rewrites that file instead of adding a second copy.
+- **Before the agent writes a fact into memory**, Locket checks whether another file already holds it. If one does, Locket names the file, and the agent edits it instead of adding a second copy.
 - **Before the agent searches your memory with plain text search**, Locket adds the files most likely to hold the idea by meaning, since a text search misses the same fact in other words.
-- **Before the agent writes into memory through the shell**, Locket stops it and asks it to use its file tools, which the other hooks can see. A memory file handed to a shell command Locket does not know to be read-only draws a note rather than a stop, since Locket cannot tell from the command whether it writes.
-- **Before the agent changes a setting that is yours to choose**, Locket refuses it: the list of folders you trust, each store's `locket.json` and `triggers.json`, the Panoply settings in `~/.panoply/config.json`, and Augur's and Grille's settings files, `~/.augur/augur.json` and `~/.grille/grille.json`, wherever `AUGUR_HOME` or `GRILLE_HOME` moves them. A shell command naming one of these files is refused whether or not it writes. The refusal names the file and the command you run in your own terminal to change it.
+- **Before the agent writes into memory through the shell**, Locket stops it and asks it to use its file tools, which the other hooks can see. A memory file handed to a shell command that Locket does not know to be read-only draws a note rather than a stop, since Locket cannot tell from the command whether it writes.
+- **Before the agent changes a setting that is yours to choose**, Locket refuses it: the list of folders you trust, each store's `locket.json` and `triggers.json`, the Panoply settings in `~/.panoply/config.json`, and Augur's and Grille's settings files, `~/.augur/augur.json` and `~/.grille/grille.json`, wherever `AUGUR_HOME` or `GRILLE_HOME` moves them. Locket refuses a shell command naming one of these files, whether or not it writes. The refusal names the file and the command you run in your own terminal to change it.
 - **Before the agent creates a working document in a project folder**, one holding a `PROMPT-<Project>-Session-Summary.md`, Locket checks that the file name starts with a prefix from its naming table, such as `IMPL-` for a feature plan or `SPEC-` for a design. An invented prefix is refused, and the refusal lists the prefixes. `locket help scan` shows the table, under `hook`.
 - **Before the agent edits Locket's own installed files**, such as the bundled `project-dev` skill reached through a link, Locket refuses it, since the next upgrade would replace the edit.
 - **When a Claude Code session ends**, Locket copies that session's token counts into its own ledger.
@@ -114,15 +114,15 @@ locket usage month --by project                # 30 days, per project
 
 `locket -h` lists every command, and `locket <command> -h` gives you help for a single command.
 
-**Moving a fact from one file to another.** Take it out of the old file first, then write it into the new one, and Locket sees a move. Written the other way round, the fact sits in two files for a moment and Locket names the old one as a copy. If you keep an `archive/` folder, copying the old passage there first works too, because Locket never counts archived text as a copy.
+**Moving a fact from one file to another.** Take it out of the old file first, then write it into the new one, and Locket sees a move. Written the other way round, the fact sits in two files for a moment, and Locket names the old one as a copy. If you keep an `archive/` folder, copying the old passage there first works too, because Locket never counts archived text as a copy.
 
 ### How you know it is working
 
 - **`locket doctor` proves the Claude Code hooks fire.** 
   - After checking they are registered, it hands the write hook a known copy and checks that the hook catches it. `ok claude hooks  registered, and the write hook fires on a known fork` is that proof.
 - **You see it in the session.** 
-  - When your agent goes to write a fact its memory already holds, a note from Locket appears in the conversation naming the file that holds it, and the agent edits that file instead.
-  - On Hermes a hook cannot add a note to a call, so Locket refuses the call once with the note. The agent can repeat the same call to go ahead.
+  - When your agent goes to write a fact its memory already holds, a note from Locket appears in the conversation, naming the file that holds it, and the agent edits that file instead.
+  - On Hermes, a hook cannot add a note to a call, so Locket refuses the call once with the note. The agent can repeat the same call to go ahead.
 - **`locket usage` has today in it.** 
   - The usage row in `doctor` says when the ledger last recorded.
 - **Silence is normal.** 

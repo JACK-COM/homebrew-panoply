@@ -2,13 +2,13 @@
 
 [← Gage](README.md)
 
-With [ast-grep](https://ast-grep.github.io) installed, Gage reads the comments and docstrings in Swift, Kotlin, Python, TypeScript, JavaScript, Go and Ruby code. This page adds the other languages you write in. To change which docs Gage reads, see [Choose what Gage reads](README.md#choose-what-gage-reads).
+With [ast-grep](https://ast-grep.github.io) installed, Gage reads the comments and docstrings in Swift, Kotlin, Python, TypeScript, JavaScript, Go, and Ruby code. This page shows you how to add the other languages you write in. To change which docs Gage reads, see [Choose what Gage reads](README.md#choose-what-gage-reads).
 
 **On this page:** [Add a language](#add-a-language) · [Fix a language after an ast-grep upgrade](#fix-a-language-after-an-ast-grep-upgrade) · [Remove a language](#remove-a-language)
 
 ## Add a language
 
-Gage can read comments in any language ast-grep parses, given one **row** for it: which files belong to the language, and which parts of its parse tree hold names, definitions and comments. Rows live in the [Panoply settings](../settings.md), so you add a language once and every Panoply piece that reads code structure uses it.
+Gage can read comments in any language ast-grep parses, if you add one **row** for it: which files belong to the language, and which parts of its parse tree hold names, definitions, and comments. Rows live in the [Panoply settings](../settings.md), so you add a language once, and every Panoply piece that reads code structure uses it.
 
 The example below adds Rust.
 
@@ -21,7 +21,7 @@ The example below adds Rust.
    fn baz(a: Foo) -> i32 { let bar = a.bar; bar }
    ```
 
-2. **Ask Gage what it finds in the sample.** Name the language as ast-grep does (`ast-grep --help` lists them):
+2. **Ask Gage what it finds in the sample.** Name the language as ast-grep does (`ast-grep --help` lists the languages):
 
    ```sh
    gage languages probe rust sample.rs
@@ -60,15 +60,15 @@ The example below adds Rust.
    gage languages add rust.json
    ```
 
-   Gage tests the row against the sample first. ast-grep must accept every rule, the name kinds must find every `Foo` and `bar`, every definition and comment rule must match, and a definition's `name` must find `Foo` where it's defined. If anything fails, nothing is written, and Gage names the rule. `--dry-run` runs the checks and shows the row without writing it.
+   Gage tests the row against the sample first. ast-grep must accept every rule, the name kinds must find every `Foo` and `bar`, every definition and comment rule must match, and a definition's `name` must find `Foo` where it's defined. If anything fails, Gage writes nothing and names the rule. `--dry-run` runs the checks and shows the row without writing it.
 
-5. **Confirm it:** `gage languages` lists every language and whether it's built-in or yours.
+5. **Confirm it:** `gage languages` lists every language and shows whether it's built-in or yours.
 
-A row without a `sample` can only be checked for rules ast-grep refuses. That proves the kinds exist, but not what they find, and Gage says so when you add one.
+Without a `sample`, Gage can only check a row for rules ast-grep refuses. That proves the kinds exist, but not what they find. Gage says so when you add one.
 
-A row can claim an extension another row has: `"ext": ["py"]` under `lua` would read `.py` files as Lua. Both `add` and `gage languages` point out the move.
+A row can claim an extension another row has: `"ext": ["py"]` under `lua` would make Gage read `.py` files as Lua. Both `add` and `gage languages` point out the move.
 
-Stale-parameter checks only cover the built-in languages. A language you add gets drift checks in its comments, without parameter checks.
+Stale-parameter checks cover only the built-in languages. A language you add gets drift checks in its comments, but not parameter checks.
 
 ## Fix a language after an ast-grep upgrade
 
@@ -84,4 +84,4 @@ gage languages remove rust
 
 If a built-in row has the same name, it applies again.
 
-A row in the settings that Gage can't use (a misspelled field, an extension that isn't a single word) is left out. Every `gage audit` and `gage check` lists it under "Your languages", so a typo never goes unnoticed.
+Gage leaves out any row in the settings that it can't use (a misspelled field, an extension that isn't a single word). Every `gage audit` and `gage check` lists it under "Your languages", so a typo never goes unnoticed.

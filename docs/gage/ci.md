@@ -2,14 +2,14 @@
 
 [← Gage](README.md)
 
-With gage in your CI, check every pull request for doc drift before it merges.
-`--format junit` writes JUnit XML, which Jenkins, CircleCI, Azure Pipelines and Buildkite show as test results: each blocking flag is a failing test.
+Add Gage to your CI, and it checks every pull request for doc drift before it merges.
+`--format junit` writes JUnit XML, which Jenkins, CircleCI, Azure Pipelines, and Buildkite show as test results: each blocking flag is a failing test.
 
 ## When you'd want it
 
 - Several people or agents change the code, and nobody reads every doc.
-- Your docs live in the same repository as the code: READMEs, API references, runbooks.
-- You already run `gage check` before each commit, and want the same guard on changes that skip the hook: edits in the browser, bots, `--no-verify`.
+- Your docs live in the same repository as the code: READMEs, API references, and runbooks.
+- You already run `gage check` before each commit and want the same guard on changes that skip the hook: edits in the browser, bots, and `--no-verify`.
 
 Report existing repository drift with `gage audit`.
 
@@ -65,7 +65,7 @@ gage:
 
 ### Any other CI
 
-`--format junit` writes JUnit XML, which most CI systems show as test results: each blocking flag is a failing test. A reporter that reads a failure's `file` and `line` (e.g. `mikepenz/action-junit-report`) places it on the diff.
+`--format junit` writes JUnit XML, which most CI systems show as test results: each blocking flag is a failing test. A reporter that reads a failure's `file` and `line`, such as `mikepenz/action-junit-report`, places it on the diff.
 
 Without `--format`, Gage prints its usual text report. The exit code is the same in every format: 1 when the change adds drift, 0 when it doesn't.
 
@@ -73,7 +73,7 @@ Without `--format`, Gage prints its usual text report. The exit code is the same
 
 ### Large repositories
 
-Use a treeless clone, and restore the [removal cache](README.md#keep-a-removal-cache) between jobs. A treeless clone downloads commits without their files, and Gage reads history from the cache instead. On a 72,000-commit repository, that cut the clone from 80 seconds to 15, and dated a name in 2 seconds.
+Use a treeless clone, and restore the [removal cache](README.md#keep-a-removal-cache) between jobs. A treeless clone downloads commits without their files, and Gage reads history from the cache instead. On a 72,000-commit repository, that cut the clone from 80 seconds to 15, and Gage dated a name in 2 seconds.
 
 Never use a treeless clone without the cache: git then fetches files for every commit Gage reads, and the same check ran for 50 minutes before it was stopped.
 
@@ -122,11 +122,11 @@ jobs:
           GAGE_CACHE: ${{ runner.temp }}/gage
 ```
 
-Each pull request then reads only its own commits and those since the last save. The cache grows by 50 to 110 MB per 100,000 commits, and `--prune` drops what an older Gage version, scope or `.gitattributes` setting left behind. Every saved copy counts against GitHub's 10 GB cache limit per repository, so only this job saves, and only as often as its schedule.
+Each pull request then reads only its own commits and those since the last save. The cache grows by 50 to 110 MB per 100,000 commits, and `--prune` drops what an older Gage version, scope, or `.gitattributes` setting left behind. Every saved copy counts against GitHub's 10 GB cache limit per repository, so only this job saves, and only as often as its schedule.
 
 ### Gate one group of docs
 
-To check only some docs, select them by front matter: `--where category=api` checks only docs whose front matter sets `category: api`. `gage scope --where category=api` previews the selection. A pull request can't slip a doc past the gate by changing its front matter or moving it, and a change that removes the group's last doc fails unless you pass `--allow-empty`.
+To check only some docs, select them by front matter: `--where category=api` checks only docs whose front matter sets `category: api`. `gage scope --where category=api` previews the selection. A pull request can't slip a doc past the gate by changing its front matter or moving it. A change that removes the group's last doc fails unless you pass `--allow-empty`.
 
 ### GitHub's note limits
 

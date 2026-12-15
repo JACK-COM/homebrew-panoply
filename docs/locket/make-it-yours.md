@@ -2,40 +2,40 @@
 
 [← Locket](README.md)
 
-Locket works out of the box on Claude Code, Codex and Hermes. For another agent, [the host contract](https://github.com/JACK-COM/locket/blob/main/docs/HOST-CONTRACT.md) says what it has to offer for each of Locket's checks to work, and how to test it. This page is for everything else: your own memory folders, a different embedder, lessons you want put to the agent, and usage kept somewhere unusual. Each section shows one worked example and points to the command that lists every option, so this page never has to keep up with a changing list.
+Locket works out of the box on Claude Code, Codex, and Hermes. For another agent, [the host contract](https://github.com/JACK-COM/locket/blob/main/docs/HOST-CONTRACT.md) says what the host has to offer for each of Locket's checks to work, and how to test it. This page is for everything else: your own memory folders, a different embedder, lessons you want put to the agent, and usage kept somewhere unusual. Each section shows one worked example and points to the command that lists every option, so this page never has to keep up with a changing list.
 
 **On this page:** [Stores](#stores) · [The embedder](#the-embedder) · [Trigger rows](#trigger-rows) · [Where usage reads from](#configure-where-usage-reads-from) · [Council stores](#council-stores)
 
 ## Stores
 
-A **store** is a folder of markdown your agent writes memory into. Locket checks each store against itself.
+A **store** is a folder of markdown your agent writes memory into. Locket checks the files in a store against each other.
 
 - **Claude Code** is found without setup. 
-  - `~/.claude` is one store (its memory, rules, skills, agents and the markdown at the top).
+  - `~/.claude` is one store (its memory, rules, skills, agents, and the markdown at the top).
   - Each project's memory folder under `~/.claude/projects/` is a store of its own.
 - **Hermes** is found without setup too: `~/.hermes`, with `memories/` and `SOUL.md`.
-- **Codex** is found without setup too: `~/.codex`, or the folder `CODEX_HOME` names, with `memories/` and `AGENTS.md`. Codex writes `memories/` itself, between sessions, so no hook sees those writes; Locket checks what you and your agent write, and the audit reads what Codex wrote.
+- **Codex** is found without setup too: `~/.codex`, or the folder `CODEX_HOME` names, with `memories/` and `AGENTS.md`. Codex writes `memories/` itself, between sessions, so no hook sees those writes. Locket checks what you and your agent write, and the audit reads what Codex wrote.
 - **For any other folder**, run the following command:
 
   ```sh
   locket init <path/to/folder>
   ```
 
-  Replace `<path/to/folder>` with a path to the target folder. Locket names the store after the folder and writes that name into the folder's `locket.json`; add `--name <label>` to choose another. A name another store already holds is refused.
+  Replace `<path/to/folder>` with a path to the target folder. Locket names the store after the folder and writes that name into the folder's `locket.json`; add `--name <label>` to choose another. Locket refuses a name another store already holds.
 
-  `init` asks you to type `yes` before it trusts the folder. If an agent ran it, it prints a command for you to run in your own terminal instead:
+  `init` asks you to type `yes` before it trusts the folder. If an agent ran `init`, it prints a command for you to run in your own terminal instead:
 
   ```sh
   locket trust <path/to/folder>
   ```
 
   > [!IMPORTANT]
-  > A `locket.json` acts only in a folder you have trusted. A trusted folder's `locket.json` can add trigger rows that refuse tool calls, ledger rules, and source files from elsewhere on disk, so a folder cloned from someone else must not switch those on by itself. Trust is yours to give at a terminal; no agent can give it, and `locket untrust <folder>` takes it back. Trust covers the folder's `locket.json`, `reference-sources.json` and trigger rows as they stand when you give it: after you edit one, or a pull changes one, run `locket trust <folder>` again. `locket doctor` lists any folder holding a `locket.json` you have not trusted, or one that changed since you did.
+  > A `locket.json` acts only in a folder you have trusted. A trusted folder's `locket.json` can add trigger rows that refuse tool calls, ledger rules, and source files from elsewhere on disk, so a folder cloned from someone else must not switch those on by itself. Trust is yours to give at a terminal; no agent can give it, and `locket untrust <folder>` takes it back. Trust covers the folder's `locket.json`, `reference-sources.json`, and trigger rows as they stand when you give it: after you edit one, or a pull changes one, run `locket trust <folder>` again. `locket doctor` lists any folder holding a `locket.json` you have not trusted, or one that changed since you did.
 
 ### Combine multiple stores
 
 You may have two folders that are one thing, such as a project's documents and the agent's notes about that project.
-In such cases, you can join both into one store. The following example adds the `~/work/myapp/docs` folder to an existing
+You can join both into one store. The following example adds the `~/work/myapp/docs` folder to an existing
 `myapp-memory` store:
 
 ```sh
@@ -43,11 +43,11 @@ locket init ~/work/myapp/docs --parent myapp-memory
 ```
 
 Now `locket find "some important fact" myapp-memory` searches both the agent's memories and the markdown in `~/work/myapp/docs`,
-and a write into either folder is checked against both.
+and Locket checks a write into either folder against both.
 
 ### List or remove stores
 
-Run `locket corpora` to list every store Locket knows, including merged stores:
+Run `locket corpora` to list every store Locket knows, including joined stores:
 
 ```
 council                                            212 files
@@ -55,7 +55,7 @@ council                                            212 files
 myapp-memory                                       104 files + 30 csv rows  [1 joined store]
 ```
 
-Any command that takes a store accepts a name from this list, or any part of one: `ducks` finds the game's store. A name that matches a store exactly always picks that store, even when a longer name contains it; a part that matches two stores is refused, and the list is printed.
+Any command that takes a store accepts a name from this list, or any part of one: `ducks` finds the game's store. A name that matches a store exactly always picks that store, even when a longer name contains it. Locket refuses a part that matches two stores and prints the list.
 
 Run `locket forget <folder>` to drop a store.
 
@@ -63,7 +63,7 @@ Run `locket forget <folder>` to drop a store.
 ### The manifest: `locket.json`
 
 A store's `locket.json` holds its name and its exceptions. `init` writes the name alone, and every key you leave out uses the default.
-The following example skips backup files, keeps a log from being scored as if it were facts, and lets `find` rank the rows of a spreadsheet of decisions:
+The following example skips backup files, keeps a log from being scored as facts, and lets `find` rank the rows of a spreadsheet of decisions:
 
 ```json
 {
@@ -77,16 +77,16 @@ The following example skips backup files, keeps a log from being scored as if it
 
 The keys used:
 
-- **`excluded_files`** and **`excluded_dirs`**: files and folders that are not memory, so Locket never reads them. Use them for a draft, or a template whose copies hold the facts. Dependency and build folders (`node_modules`, `vendor`, `Pods`, `venv`, `build`, `dist` and their kin) are skipped in every store, whatever this list says.
-- **`ledger_surfaces`**: markdown files that grow by adding entries on purpose, such as a log, so repeats there are not flagged. These have nothing to do with the CSV ledgers below.
-- **`holding_spaces`**: scratch or inbox files whose entries should each be unique, named by file name wherever they sit in the store. Locket still reads and searches them, but checks each only against itself, and `locket dupes` lists any entry repeated inside one.
-- **`sources`**: CSV files whose rows `find` should rank beside your markdown. `locket dupes <store> <file>.csv` lists the rows of one that say nearly the same thing, by meaning.
+- **`excluded_files`** and **`excluded_dirs`**: files and folders that are not memory, so Locket never reads them. Use them for a draft, or a template whose copies hold the facts. Locket skips dependency and build folders (`node_modules`, `vendor`, `Pods`, `venv`, `build`, `dist`, and their kin) in every store, whatever this list says.
+- **`ledger_surfaces`**: markdown files that grow by adding entries on purpose, such as a log, so Locket does not flag repeats there. These have nothing to do with the CSV ledgers below.
+- **`holding_spaces`**: scratch or inbox files whose entries should each be unique, named by file name wherever they sit in the store. Locket still reads and searches them, but checks each only against itself; `locket dupes` lists any entry repeated inside one.
+- **`sources`**: CSV files whose rows `find` should rank beside your markdown. `locket dupes <store> <file>.csv` lists the rows of one that say nearly the same thing, ranked by meaning.
 
-`locket help manifest` lists every key, grouped by the question it answers. To see what the keys did, run `locket roles`: it lists every file Locket reads, each with the role the manifest gives it. [Gage](../gage/README.md#use-gage-with-locket) reads the same list, so a ledger reads there as history and a file outside the store is left out.
+`locket help manifest` lists every key, grouped by the question it answers. To see what the keys do, run `locket roles`: it lists every file Locket reads, each with the role the manifest gives it. [Gage](../gage/README.md#use-gage-with-locket) reads the same list, so a ledger reads there as history and a file outside the store is left out.
 
-A CSV named `RULINGS*.csv`, `CLAIMS*.csv` or `HISTORY-*-Sessions.csv` is also checked row by row against a built-in schema: a row that breaks it is refused at write time, and `locket ledgers` checks every such file in a store. `locket help scan` prints each schema.
+Locket also checks a CSV named `RULINGS*.csv`, `CLAIMS*.csv`, or `HISTORY-*-Sessions.csv` row by row against a built-in schema. A row that breaks the schema is refused at write time, and `locket ledgers` checks every such file in a store. `locket help scan` prints each schema.
 
-Every CSV you declare stays one file however long it grows, because a split hides rows from every grep, script and agent that reads the file by name. `locket ledgers` names any past 5 MB, and `locket doctor` times the write hook against your largest ones, since a slow hook is what growth breaks first.
+Every CSV you declare stays one file however long it grows, because a split hides rows from every grep, script, and agent that reads the file by name. `locket ledgers` names any past 5 MB, and `locket doctor` times the write hook against your largest ones, since a slow hook is what growth breaks first.
 
 ### Ledgers: the writes Locket can refuse
 
@@ -102,14 +102,14 @@ It writes three files at the folder's root, each holding only its header row, an
 - **`CLAIMS-<name>.csv`**: facts your agent found the hard way, each with its source, so a later session finds the fact instead of hunting for it again.
 - **`HISTORY-<name>-Sessions.csv`**: one row per working session, saying what it did. A dated note like "updated on the 3rd" belongs here, not in a memory file, and Locket's note about it names this file.
 
-The first two are added to `sources`, so `find` ranks their rows beside your markdown. `<name>` is the store's name; `--ledgers=<Name>` picks another. Point at a row by file and filter (`RULINGS-notes.csv`, query `Area=billing`) rather than copying it into prose.
+Locket adds the first two to `sources`, so `find` ranks their rows beside your markdown. `<name>` is the store's name; `--ledgers=<Name>` picks another. Point at a row by file and filter (`RULINGS-notes.csv`, query `Area=billing`) rather than copying it into prose.
 
 Run `locket help scan` for an explanation of every key. 
-To manually edit a manifest in a code editor, `locket schema` writes a schema your editor can use for hints, and `locket schema <folder>` checks a store's manifest.
+If you edit a manifest by hand, `locket schema` writes a schema your editor can use for hints, and `locket schema <folder>` checks a store's manifest.
 
 ### Records: markdown files with a shape
 
-Some markdown files are structured: a plan with a checklist of phases, a research log whose entries each start with a date, a journal whose newest entry goes on top. The manifest's `record_schemas` key gives each such file its shape, and Locket judges every change to it against that shape:
+Some markdown files are structured: a plan with a checklist of phases, a research log whose entries each start with a date, and a journal whose newest entry goes on top. The manifest's `record_schemas` key gives each such file its shape, and Locket judges every change to it against that shape:
 
 ```json
 "record_schemas": [
@@ -123,7 +123,7 @@ Some markdown files are structured: a plan with a checklist of phases, a researc
 ]
 ```
 
-This plan must keep its `## Phases` heading. Each line under it is a numbered checkbox, a new phase goes at the bottom, and a phase is ticked or reworded where it stands, never removed. Deleting the whole plan is allowed once every phase is ticked.
+This plan must keep its `## Phases` heading. Each line under it is a numbered checkbox. A new phase goes at the bottom, and a phase is ticked or reworded where it stands, never removed. Locket lets you delete the whole plan once every phase is ticked.
 
 - A change that breaks a line's shape or a required heading is refused as it is written.
 - An entry in the wrong place, or one removed against its section's rule, is a warning in a session you supervise. It is refused in an unattended run.
@@ -140,7 +140,7 @@ Without one, `locket find` compares words only, and a fact written in new words 
 Locket uses the first of these that responds:
 
 1. **[ollama](https://ollama.com)** 0.36 or later, serving `embeddinggemma-2:270m`. If ollama is installed, `ollama pull embeddinggemma-2:270m` is all it takes; Locket starts the server when it needs it. An older ollama refuses the pull and asks for an upgrade.
-2. **onnxruntime**, which runs the same model inside Python with no server. It lives in the virtualenv every Panoply piece shares, built with the Python the formula runs, which the first line of the keg's `locket.py` names. The `python3` on your PATH can be a newer one Homebrew moved to, and a virtualenv it builds is invisible to Locket:
+2. **onnxruntime**, which runs the same model inside Python with no server. It lives in the virtualenv every Panoply piece shares, built with the Python the formula runs; the first line of the keg's `locket.py` names that Python. The `python3` on your PATH can be a newer one Homebrew moved to, and a virtualenv it builds is invisible to Locket:
    ```sh
    py="$(head -1 "$(brew --prefix locket)/libexec/locket.py" | cut -c3-)"
    "$py" -m venv ~/.panoply/venv
@@ -148,13 +148,13 @@ Locket uses the first of these that responds:
    ```
    `locket doctor` names a virtualenv built by the wrong Python, with the command that rebuilds it.
    The model downloads into the virtualenv on first use, about 314 MB. A virtualenv made for `fastembed` already holds both packages; `locket doctor` names the fix when its tokenizers is 1.0 or later. If your network blocks huggingface.co, `locket doctor` lists each model file's address and the exact path to place it at, so you can download them on another machine and copy them across.
-3. **Word overlap**, when neither answers. Locket says so on its output.
+3. **Word overlap**, when neither answers. Locket says so in its output.
 
 `locket embedder` shows which one answers on this machine. After any change, run `locket index all` to read your stores again.
 
 ### When the model download stops
 
-The onnxruntime model comes down once, from huggingface.co, the first time a command needs it. Each file is checked as it arrives and dropped the moment a check fails, so an oversized or stalled download is cut off before it can fill your disk or hold a hook open. Only the file that failed is dropped; files already verified stay, and the next command that needs the model fetches the rest. The message names the check:
+The onnxruntime model comes down once, from huggingface.co, the first time a command needs it. Locket checks each file as it arrives and drops it the moment a check fails, so an oversized or stalled download is cut off before it can fill your disk or hold a hook open. Only the file that failed is dropped; files already verified stay, and the next command that needs the model fetches the rest. The message names the check:
 
 | Message | What happened | What to do |
 |---|---|---|
@@ -168,7 +168,7 @@ With ollama 0.36 or later, `ollama pull embeddinggemma-2:270m` avoids this downl
 
 ### Use a different embedder
 
-The embedder settings live in `~/.panoply/config.json`, the one settings file every Panoply piece reads. Every way Locket runs reads it: your terminal, your agent's hooks, the Claude Desktop server. One command changes all of them:
+The embedder settings live in `~/.panoply/config.json`, the one settings file every Panoply piece reads. Every way Locket runs reads it: your terminal, your agent's hooks, and the Claude Desktop server. One command changes all of them:
 
 ```sh
 locket configure embedder --model nomic-embed-text
@@ -180,11 +180,11 @@ That sets Locket's own model. To set it for every Panoply piece that does not se
 locket configure embedder --model nomic-embed-text --global
 ```
 
-Locket reads its own section first, then the global settings, then the shipped default, and an environment variable beats all three; [Panoply settings](../settings.md) explains the layers. If Grille sets its own model, a `--global` change does not reach Grille, and the command says so.
+Locket reads its own section first, then the global settings, then the shipped default. An environment variable beats all three; [Panoply settings](../settings.md) explains the layers. If Grille sets its own model, a `--global` change does not reach Grille, and the command says so.
 
 The model must already be pulled (`ollama pull nomic-embed-text`). Locket asks ollama before writing and refuses a model it does not have, or one that is not an embedding model.
 
-The change is instant, but every store's index still belongs to the old model. `locket find` and `locket index` rebuild a store when they next run it, and your agent's hooks stay silent for that store until then. To rebuild every store as part of the change, add `--index`:
+The change is instant, but every store's index still belongs to the old model. `locket find` and `locket index` rebuild a store when you next run them on it, and your agent's hooks stay silent for that store until then. To rebuild every store as part of the change, add `--index`:
 
 ```sh
 locket configure embedder --model nomic-embed-text --index
@@ -201,7 +201,7 @@ locket configure embedder --model nomic-embed-text --index
 | `--global` | The settings every piece shares, instead of Locket's own | |
 | `--reset` | Removes every setting from the section being written | |
 
-Pass `default` as a value to remove one setting: `locket configure embedder --model default`. Locket then follows the global value, or the shipped default if none is set. The in-process rung always runs EmbeddingGemma 2, so a machine set to another model ranks with Gemma whenever ollama is down, and keeps a second index for it.
+Pass `default` as a value to remove one setting: `locket configure embedder --model default`. Locket then follows the global value, or the shipped default if none is set. The in-process rung always runs EmbeddingGemma 2, so a machine set to another model ranks with Gemma whenever ollama is down. Locket keeps a second index for the rung.
 
 An environment variable still wins over the file, for one command or one test:
 
@@ -217,7 +217,7 @@ OLLAMA_HOST=http://gpu-box.local:11434 locket find "we ship from main"
 | `PANOPLY_VENV` | `--venv` |
 | `MEMFIND_ONNX_MODEL`, `MEMFIND_ONNX_REVISION` | The in-process model itself, which has no option |
 
-A variable set in one place and not another is how your terminal and your hooks come to use different models, rebuilding the index back and forth, so `locket configure` and `locket doctor` name any variable that is overriding the file.
+A variable set in one place and not another is how your terminal and your hooks come to use different models, rebuilding the index back and forth. `locket configure` and `locket doctor` name any variable that is overriding the file.
 
 Locket is tested with EmbeddingGemma 2. Another model changes what a score means, so read the rankings with fresh eyes after a switch.
 
@@ -226,7 +226,7 @@ Locket is tested with EmbeddingGemma 2. Another model changes what a score means
 Some mistakes are not about memory at all: an agent runs `git reset --hard` and loses an hour of work it had not committed, and next month it does it again.
 Write that lesson once in a **trigger row**, and Locket puts it to the agent at the moment it is about to run the command again.
 
-A trigger row is not a hook you write yourself. Locket registers one hook, `locket trigger`, and that hook reads your rows. A hook of your own is a script, an entry in each host's settings, and the host's input and output format to get right. A row is a few lines of JSON: `locket trigger check` tells you when one is wrong, and its `owner` keeps the full lesson in the file that already holds it.
+A trigger row is not a hook you write yourself. Locket registers one hook, `locket trigger`, and that hook reads your rows. A hook of your own is a script, an entry in each host's settings, and the host's input and output format to get right. A row is a few lines of JSON: `locket trigger check` tells you when one is wrong, and its `owner` points at the file that already holds the full lesson.
 
 Rows live in a `triggers.json` at the root of a store. This row asks a question before any shell command that throws away uncommitted work:
 
@@ -251,7 +251,7 @@ Rows live in a `triggers.json` at the root of a store. This row asks a question 
 - **`owner`** is the file that holds the full lesson. The row points there; it does not repeat it.
 - **`block: true`** refuses the call outright instead of asking. Say in the question how the agent gets past it.
 
-Rows in Claude Code's `~/.claude`, Codex's `~/.codex` or Hermes's `~/.hermes` fire everywhere on that host. Rows in any other store fire only when the agent is working inside that store's folder.
+Rows in Claude Code's `~/.claude`, Codex's `~/.codex`, or Hermes's `~/.hermes` fire everywhere on that host. Rows in any other store fire only when the agent is working inside that store's folder.
 
 Keep the list short. A file runs 12 rows at most by default, because a question the agent sees on every call is a question it learns to skim. Write a row for a mistake that has already happened, not for one you can imagine.
 
@@ -267,7 +267,7 @@ On Hermes a hook cannot add a question to a call, so a row without `block` refus
 
 ## Configure where usage reads from
 
-`locket usage` reads the token counts Claude Code and Hermes already keep, and copies them into its own ledger at `~/.locket/usage.csv`. Claude Code deletes a transcript after 30 days and Hermes prunes a session after 90, so the ledger is the only place older days survive. Once a month is about four months old, the ledger keeps it as one row per project and model, not a row per day, so it stays small; the totals are unchanged and `locket usage` only reports recent days. Back it up with the rest of your files.
+`locket usage` reads the token counts Claude Code and Hermes already keep, and copies them into its own ledger at `~/.locket/usage.csv`. Claude Code deletes a transcript after 30 days and Hermes prunes a session after 90, so the ledger is the only place older days survive. Once a month is about four months old, the ledger keeps it as one row per project and model, not a row per day, so it stays small. The totals are unchanged, and `locket usage` only reports recent days. Back it up with the rest of your files.
 
 It finds both hosts where they usually live: Claude Code's `~/.claude/projects`, or the folder `CLAUDE_CONFIG_DIR` names, and Hermes's `~/.hermes/state.db`, or the one under `HERMES_HOME`. If yours are somewhere else, point at the Claude Code `projects` folder and the Hermes database file:
 
@@ -282,10 +282,10 @@ export LOCKET_USAGE_CLAUDE=/Volumes/work/claude-config/projects
 export LOCKET_USAGE_HERMES=~/other-hermes/state.db
 ```
 
-When Locket cannot find a source, it skips with a line saying so.
+When Locket cannot find a source, it skips that source and prints a line saying so.
 
-- **`locket usage today`**, **`week`** (the default) and **`month`** pick the period.
-- **`--by project`**, **`--by model`** and **`--by day`** pick how it is broken down.
+- **`locket usage today`**, **`week`** (the default), and **`month`** pick the period.
+- **`--by project`**, **`--by model`**, and **`--by day`** pick how it is broken down.
 - **`--json`** prints it for another program.
 - **`locket usage record`** updates the ledger without printing a report. It is safe to run as often as you like.
 
@@ -293,7 +293,7 @@ It counts tokens and nothing else. Prices go stale, a subscription is not billed
 
 ## The project-dev skill
 
-Locket ships `project-dev`, a skill that tells an agent how to open, plan, work in and close a session on a project so the next session can resume from the project's files alone. It names the files a project keeps, from the session summary to the rulings ledger, and Locket's write gate enforces their names. To give your agent the skill, link it into the agent's skills folder:
+Locket ships `project-dev`, a skill that tells an agent how to open, plan, work in, and close a session on a project so the next session can resume from the project's files alone. It names the files a project keeps, from the session summary to the rulings ledger, and Locket's write gate enforces their names. To give your agent the skill, link it into the agent's skills folder:
 
 ```sh
 ln -s "$(brew --prefix locket)/libexec/skills/project-dev" ~/.claude/skills/
@@ -303,4 +303,4 @@ The link follows every upgrade, so the skill stays in step with the checks it de
 
 ## Council stores
 
-Each host's home folder is its **council store**: `~/.claude` for Claude Code, named `council`, `~/.codex` for Codex, named `codex`, and `~/.hermes` for Hermes, named `hermes`. Its rules, skills and memory are checked as one store, so a rule that restates a memory fact is caught like a second memory file would be. Trigger rows in `~/.claude` fire in every project, which makes it the place for lessons that apply everywhere. There is one council store per host, and Locket looks for it in its default location, or for Codex in the folder `CODEX_HOME` names.
+Each host's home folder is its **council store**: `~/.claude` for Claude Code, named `council`, `~/.codex` for Codex, named `codex`, and `~/.hermes` for Hermes, named `hermes`. Locket checks its rules, skills, and memory as one store, so a rule that restates a memory fact is caught like a second memory file would be. Trigger rows in `~/.claude` fire in every project, which makes it the place for lessons that apply everywhere. There is one council store per host, and Locket looks for it in its default location, or for Codex in the folder `CODEX_HOME` names.
