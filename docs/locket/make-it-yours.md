@@ -301,6 +301,8 @@ ln -s "$(brew --prefix locket)/libexec/skills/project-dev" ~/.claude/skills/
 
 The link follows every upgrade, so the skill stays in step with the checks it describes. Locket refuses an agent's edit through the link, because the next upgrade would replace it; to change the skill for yourself, copy the folder in place of the link instead.
 
+A store that holds the link, or a copy, is checked against the skill: when your agent writes a fact the skill already states, Locket names the skill's file. Through the link, the new write is the one to change, since the skill is not editable there. Locket follows a linked folder only to a skill it ships, so a link to anywhere else goes unread. To leave the skill out of the checks, add `project-dev` to `excluded_dirs`.
+
 ## Council stores
 
 Each host's home folder is its **council store**: `~/.claude` for Claude Code, named `council`, `~/.codex` for Codex, named `codex`, and `~/.hermes` for Hermes, named `hermes`. Locket checks its rules, skills, and memory as one store, so a rule that restates a memory fact is caught like a second memory file would be. Trigger rows in `~/.claude` fire in every project, which makes it the place for lessons that apply everywhere. There is one council store per host, and Locket looks for it in its default location, or for Codex in the folder `CODEX_HOME` names.
