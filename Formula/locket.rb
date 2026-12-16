@@ -3,8 +3,8 @@ class Locket < Formula
 
   desc "Keeps an AI agent's memory from holding the same fact twice"
   homepage "https://github.com/JACK-COM/locket"
-  url "https://github.com/JACK-COM/locket/archive/refs/tags/v0.18.2.tar.gz"
-  sha256 "d8baa600677dd4977495c5e6d77ea363ec656bbf07185d4ebdc4739c1b385351"
+  url "https://github.com/JACK-COM/locket/archive/refs/tags/v0.18.3.tar.gz"
+  sha256 "dc9ba46d38a1888eee7dda6f545780a2aaf2be8d15c3ca8be4c147918de46473"
   license "MIT"
 
   depends_on "numpy"
