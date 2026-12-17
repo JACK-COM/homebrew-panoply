@@ -12,7 +12,7 @@ A **store** is a folder of markdown your agent writes memory into. Locket checks
 
 - **Claude Code** is found without setup. 
   - `~/.claude` is one store (its memory, rules, skills, agents, and the markdown at the top).
-  - Each project's memory folder under `~/.claude/projects/` is a store of its own.
+  - Each project's memory folder under `~/.claude/projects/` is a store of its own once it holds a file.
 - **Hermes** is found without setup too: `~/.hermes`, with `memories/` and `SOUL.md`.
 - **Codex** is found without setup too: `~/.codex`, or the folder `CODEX_HOME` names, with `memories/` and `AGENTS.md`. Codex writes `memories/` itself, between sessions, so no hook sees those writes. Locket checks what you and your agent write, and the audit reads what Codex wrote.
 - **For any other folder**, run the following command:
