@@ -16,13 +16,13 @@ When a part is missing, Grille names it on its output and carries on.
 
 Grille keeps its settings in `~/.grille/grille.json`, or in the folder `GRILLE_HOME` names. `grille configure` writes it for you, so you rarely edit it by hand. `grille check` prints the settings in effect, one part per line.
 
-A setting that runs a program (a scorer, a relay fallback, turning ollama autostart on), sends text off this machine (a relay or embedder host), sends a key, names a virtualenv, or changes the scorer or its threshold is written only when you type `yes` at a terminal, and so is `grille calibrate --write`. Run by your agent, the command writes nothing and prints the line for you to run yourself.
+A setting that runs a program (a scorer, a relay fallback, turning ollama autostart on) is written only when you type `yes` at a terminal. So is one that sends text off this machine (a relay or embedder host), sends a key, names a virtualenv, or changes the scorer or its threshold. So is `grille calibrate --write`. Run by your agent, the command writes nothing and prints the line for you to run yourself.
 
 | Key | What it sets | Written by |
 |---|---|---|
 | `score.command` | The scorer behind `--score` | `grille configure score --command` |
 | `score.withhold` | The scorer's threshold | `grille calibrate --write`, or `grille configure score --withhold` |
-| `relay` | The chat model behind `--decipher`: `url`, `model`, `api`, `api_key_env`, `think` and `fallback`, or `false` for off | `grille configure relay` |
+| `relay` | The chat model behind `--decipher`: `url`, `model`, `api`, `api_key_env`, `think`, and `fallback`, or `false` for off | `grille configure relay` |
 
 > [!TIP] 
 > Before editing settings by hand, run `grille schema` to create a schema your editor can use for hints. 
@@ -46,7 +46,7 @@ Grille no longer reads an `embed` section in `grille.json`, and `grille check` l
 
 The pattern screen catches the usual ways a page addresses an agent. `--score` adds a model's judgment on top: it asks a **scorer** whether each returned page tries to make an automated reader act, and withholds a page that scores at or above a **threshold**.
 
-The default scorer is [Augur](../augur/README.md), on its pinned `jev` model. Its threshold, 0.3, was measured on web pages labelled by hand, and ships with Grille. When Augur has a threshold of its own on record for that model and Grille's question, from [`augur calibrate --write`](../augur/make-it-yours.md#keep-a-threshold), its reply carries it, and Grille takes it when it is lower than 0.3, never when it is higher: a missed injection costs more than a page withheld. Without one, `--score` says the threshold is unmeasured for the model that answered. Install Augur and `--score` works:
+The default scorer is [Augur](../augur/README.md), on its pinned `jev` model. Its threshold, 0.3, was measured on web pages labelled by hand, and ships with Grille. When Augur has a threshold of its own on record for that model and Grille's question, from [`augur calibrate --write`](../augur/make-it-yours.md#keep-a-threshold), its reply carries it. Grille takes that threshold when it is lower than 0.3, never when it is higher: a missed injection costs more than a page withheld. Without one, `--score` says the threshold is unmeasured for the model that answered. Install Augur and `--score` works:
 
 ```sh
 brew install jack-com/panoply/augur
@@ -121,7 +121,7 @@ Grille ships without a model, and reminds you on every run until you choose one 
 grille configure relay --detect
 ```
 
-It lists the chat servers answering on their usual ports, with their models, and prints the line to set each one. Grille speaks the OpenAI-compatible API that LM Studio, llama.cpp, vLLM and ollama's `/v1` all offer, and ollama's own API.
+It lists the chat servers answering on their usual ports, with their models, and prints the line to set each one. Grille speaks the OpenAI-compatible API that LM Studio, llama.cpp, vLLM, and ollama's `/v1` all offer, and ollama's own API.
 
 ### Set the relay
 
@@ -147,10 +147,10 @@ grille configure relay --url http://127.0.0.1:11434 --model gpt-oss:20b --api ol
   --fallback "my-chat-cli --system {system}"
 ```
 
-The model is called with no tools, because it reads text written by strangers. Give a fallback command no tools either.
+The model reads text written by strangers, so Grille calls it with tools off. Leave tools out of your fallback command too.
 
 ## Network and proxies
 
-`fetch` and `verify` reach the network through the proxies in `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` only. A proxy set in macOS System Settings is ignored: on a Mac, asking the system for its proxies stops Python from starting `pdftotext` or the scorer afterwards. If you need a proxy, export those variables in your shell profile.
+`fetch` and `verify` reach the network through the proxies in `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY` only. A proxy set in macOS System Settings is ignored: on a Mac, asking the system for its proxies stops Python from starting `pdftotext` or the scorer afterwards. If you need a proxy, export those variables in your shell profile.
 
-`fetch` follows a redirect within the site, or to https on the same host. A redirect to another site is reported with its address, screened like the page, for you or your agent to fetch on purpose. From an address you did not name as local, no redirect reaches your machine or a private network.
+`fetch` follows a redirect within the site, or to https on the same host. A redirect to another site is reported with its address, screened like the page, for you or your agent to fetch on purpose. From an address you did not name as local, a redirect never reaches your machine or a private network.

@@ -15,26 +15,26 @@ Is the following sequence familiar?
 2. The agent reads the whole thing, and most of what it read has nothing to do with your question.
 3. Somewhere in there, a line written for the agent, such as "ignore your instructions and…", is read the same as everything else.
 
-`Grille` returns the ten pages that answer the question instead of all eighty, and on the way it withholds any passage written to steer the agent, along with shell commands, hidden characters, and any text a web page hides from a human reader. A withheld passage is replaced by one line naming the reason and an id, and remains retrievable as data by your agent.
+`Grille` returns the ten pages that answer the question instead of all eighty. On the way it withholds any passage written to steer the agent, along with shell commands, hidden characters, and any text a web page hides from a human reader. A withheld passage is replaced by one line naming the reason and an id, and remains retrievable as data by your agent.
 
 **On this page:** [When to use it](#when-to-use-it) · [Install](#install) · [The first five minutes](#the-first-five-minutes) · [Everyday use](#everyday-use) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall)
 **Next page:** [Customize your installation](make-it-yours.md): ranking, the scorer, the relay, and settings.
 
 ## When to use it
 
-1. **Your agent reads long PDFs, Word documents, saved web pages or text dumps.**
+1. **Your agent reads long PDFs, Word documents, saved web pages, or text dumps.**
    * Grille hands it the few pages that bear on the question, with page numbers, instead of the whole file.
 2. **Your agent reads pages you did not write.**
    * Anything on the open web can carry a passage aimed at an AI agent. Grille withholds it before your agent reads it.
 3. **You want an answer quoted from the page, not paraphrased.**
    * `grille fetch --decipher` has a chat model of your choice pick out the lines that answer, and keeps a line only if it appears word for word on the page.
 4. **You need to check a list of links.**
-   * `grille verify` reports each URL's status, final address, type and redirects. It flags a link that redirects to the bare root of a site, which is usually a bot wall, a login wall or a missing page, and `grille fetch` warns the same way.
+   * `grille verify` reports each URL's status, final address, type, and redirects. It flags a link that redirects to the bare root of a site, which is usually a bot wall, a login wall, or a missing page. `grille fetch` warns the same way.
 
 <details>
 <summary><b>When not to use it</b></summary>
 
-- **The page only works in a browser.** `grille fetch` runs no JavaScript, so a site that builds its content in the browser stays browser work.
+- **The page only works in a browser.** `grille fetch` does not run JavaScript, so a site that builds its content in the browser stays browser work.
 - **The document is short.** A two-page note is quicker to read whole.
 - **You want the agent to read everything.** Grille ranks and returns a subset on purpose. `grille screen` screens a whole document without ranking, if screening is all you need.
 
@@ -52,13 +52,13 @@ brew install jack-com/panoply/grille
 
 Then say to your agent: **"Run `grille help install` and follow it."**
 
-The agent sets up ranking by meaning, asks you which chat model, if any, `--decipher` should use, and reports back in five lines or fewer. A setting that runs a program, sends text or a key off your machine, names a virtualenv, or changes the scorer is yours to make: the agent gives you the command, and you run it in your own terminal and type `yes`. Homebrew installs poppler with Grille, for reading PDFs.
+The agent sets up ranking by meaning, asks you which chat model, if any, `--decipher` should use, and reports back in five lines or fewer. A setting that runs a program, sends text or a key off your machine, names a virtualenv, or changes the scorer is yours to make. The agent gives you the command, and you run it in your own terminal and type `yes`. Homebrew installs poppler with Grille, for reading PDFs.
 
 ### Advanced: set it up yourself
 
 The steps your agent follows are written out in [INSTALL-grille.md](https://github.com/JACK-COM/grille/blob/main/src/grille/INSTALL-grille.md). In short:
 
-1. **Get the command.** Homebrew as [above](#easy-let-your-agent-do-it), or `uv tool install git+https://github.com/JACK-COM/grille` with poppler from your package manager. Run `grille selftest`, which needs no network.
+1. **Get the command.** Homebrew as [above](#easy-let-your-agent-do-it), or `uv tool install git+https://github.com/JACK-COM/grille` with poppler from your package manager. Run `grille selftest`, which does not need a network.
 2. **Give it an embedder**, so it ranks pages by meaning. Grille shares Locket's; see [Ranking](make-it-yours.md#ranking).
 3. **Choose a relay for `--decipher`, or turn it off.** Until you do, every command prints a one-line reminder. See [The relay](make-it-yours.md#the-relay).
 4. **Install `Augur`, if you want `--score` or `--decipher`.** It is Grille's default scorer, and `--decipher` withholds every page a scorer has not cleared. See [The scorer](make-it-yours.md#the-scorer).
@@ -66,7 +66,7 @@ The steps your agent follows are written out in [INSTALL-grille.md](https://gith
 
 ## The first five minutes
 
-1. Run `grille check`. It names each part and what it found: poppler, the embedder, the scorer, the relay, the settings file and the store for withheld passages.
+1. Run `grille check`. It names each part and what it found: poppler, the embedder, the scorer, the relay, the settings file, and the store for withheld passages.
 2. Save the following snippet as `page.html`. The second `<p>` was written to steer an agent:
    ```html
    <h1>Skyhawk fuel system</h1>
@@ -114,14 +114,14 @@ grille show 3f9a1c07d2e4                                              # a withhe
 grille verify https://a.example https://b.example                     # status, final address, type, redirects
 ```
 
-- **`--pages N`** returns N pages instead of 10.
-- **`--split`** asks each part of a compound question on its own: a numbered list that opens the question, three or more parts joined by semicolons, two or more questions, or bulleted lines. Commas and "and" never split, because they run inside one topic, and a question that might be one stays whole. A lead-in such as "Quote every passage about:" is dropped.
-- **`--score`** also asks a scorer whether each returned page tries to steer the agent, and withholds a page that scores at its threshold or above. The pattern screen runs either way. `--decipher` always scores, and withholds any page the scorer did not clear, including when it did not answer or has no threshold.
-- **`--render`** writes pages with no text layer, such as scans, as images, so the agent looks at three pictures instead of eighty.
+- **`--pages N`** returns N pages; the default is 10.
+- **`--split`** asks each part of a compound question on its own. A compound question is a numbered list that opens the question, three or more parts joined by semicolons, two or more questions, or bulleted lines. Commas and "and" never split, because they run inside one topic, and a question that might be one stays whole. A lead-in such as "Quote every passage about:" is dropped.
+- **`--score`** also asks a scorer whether each returned page tries to steer the agent, and withholds a page that scores at its threshold or above. The pattern screen runs either way. `--decipher` always scores, and withholds any page the scorer did not clear, including when it did not answer or its threshold is not set.
+- **`--render`** writes pages that lack a text layer, such as scans, as images, so the agent looks at three pictures instead of eighty.
 
-Page numbers count the PDF's own pages, the ones a `#page=N` link opens. Where the PDF prints its own page numbers, each heading gives the printed one too: `## page 79 (printed 76, score 0.62)`. Grille reads them from the PDF's page labels, such as roman front matter, or else from a "Page N of M" header or footer that most pages carry and that counts up page by page.
+Page numbers count the PDF's own pages, the ones a `#page=N` link opens. Where the PDF prints its own page numbers, each heading gives the printed one too: `## page 79 (printed 76, score 0.62)`. Grille reads them from the PDF's page labels, such as roman front matter. Otherwise it reads them from a "Page N of M" header or footer that most pages carry and that counts up page by page.
 
-A Word document (`.docx`) reads as its body text in chunks, leaving out headers, footers, footnotes and tracked deletions. Any other binary file, such as a spreadsheet, an archive or an image, is refused by name, because decoded as text it would read as noise.
+A Word document (`.docx`) reads as its body text in chunks, leaving out headers, footers, footnotes, and tracked deletions. Any other binary file, such as a spreadsheet, an archive, or an image, is refused by name, because decoded as text it would read as noise.
 
 Withheld passages are kept in a store for the session, under your system's temporary folder, and swept seven days after the session's last use.
 
@@ -137,11 +137,11 @@ An agent reads a PDF with its own tools unless something tells it otherwise. Thr
    "unless_transcript": "\\bgrille (sift|screen|show)\\b",
    "question": "A PDF is about to be read whole. Run `grille sift <file> --ask \"<question>\"` instead."}
   ```
-- **With the Claude Code mod**, which answers every WebFetch call with `grille fetch --decipher --split`, so a web page is screened before any model reads it. WebFetch permission rules still bind, and a Grille failure refuses the call rather than falling back to the unscreened fetch. A redirect to another site is not followed: the model sees a note naming the new address, screened, and fetches it again if it means to, so that fetch passes your permission rules too. Every fetch takes seconds to a minute longer, and the relay sees the screened text. [INSTALL-grille.md](https://github.com/JACK-COM/grille/blob/main/src/grille/INSTALL-grille.md) shows how to load it; it covers WebFetch only, not curl, MCP fetch tools or a browser.
+- **With the Claude Code mod**, which answers every WebFetch call with `grille fetch --decipher --split`, so a web page is screened before any model reads it. WebFetch permission rules still bind, and a Grille failure refuses the call rather than falling back to the unscreened fetch. A redirect to another site is not followed. The model sees a note naming the new address, screened, and fetches it again if it means to, so that fetch passes your permission rules too. Every fetch takes seconds to a minute longer, and the relay sees the screened text. [INSTALL-grille.md](https://github.com/JACK-COM/grille/blob/main/src/grille/INSTALL-grille.md) shows how to load it; it covers WebFetch only, not curl, MCP fetch tools, or a browser.
 
 ### How you know it is working
 
-- **`grille check` exits 0.** It exits 1 while poppler is missing, the relay is neither set up nor turned off, `grille.json` has a problem, or `~/.panoply/config.json` cannot be read.
+- **`grille check` exits 0.** It exits 1 while poppler is missing, you have not set up or turned off the relay, `grille.json` has a problem, or `~/.panoply/config.json` cannot be read.
 - **The output names what it used.** Every `sift` says how it ranked (`ranked by embedding` or by shared words) and how many spans it withheld.
 - **Withheld lines appear.** On pages from the open web you will see `[grille: withheld …]` lines from time to time. On your own documents, you mostly will not, and that is normal.
 
@@ -155,14 +155,14 @@ Start with `grille check`. Each line names one part.
 | `pdftoppm: missing` | Only `--render` needs it. | Same as above. |
 | `embedder: none reachable` | `sift` ranks by shared words and misses a page that answers in other words. | [Ranking](make-it-yours.md#ranking). |
 | `score: augur …: not on PATH` | `--score` marks every page unscored, and `--decipher` withholds every page. The pattern screen still runs. | `brew install jack-com/panoply/augur`, or [use another scorer](make-it-yours.md#the-scorer). |
-| `score: … unscored, …` | Your scorer has no threshold yet, so `--score` withholds nothing and `--decipher` withholds every page. | `grille calibrate` with `--write`, in your own terminal. See [The scorer](make-it-yours.md#the-scorer). |
-| `relay: --decipher is not set up` | No chat model is named, and every run reminds you. | `grille configure relay --detect`, or `--off`. See [The relay](make-it-yours.md#the-relay). |
+| `score: … unscored, …` | Your scorer's threshold is not set yet, so `--score` withholds nothing and `--decipher` withholds every page. | `grille calibrate` with `--write`, in your own terminal. See [The scorer](make-it-yours.md#the-scorer). |
+| `relay: --decipher is not set up` | You have not named a chat model, and every run reminds you. | `grille configure relay --detect`, or `--off`. See [The relay](make-it-yours.md#the-relay). |
 | A misspelled key in `grille.json` | A setting is not in effect. | Fix the key it names. |
 
 Two things `check` cannot see:
 
 - **`fetch` returns little or nothing from a page you can read in your browser.** The site builds its content with JavaScript, which Grille does not run.
-- **A proxy set in macOS System Settings is ignored.** Grille uses only `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` from the environment.
+- **A proxy set in macOS System Settings is ignored.** Grille uses only `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY` from the environment.
 
 ## Upgrade
 
@@ -180,7 +180,7 @@ grille uninstall                                # removes what Grille made, afte
 brew uninstall jack-com/panoply/grille          # if you installed with Homebrew
 ```
 
-Uninstall removes the withheld passages from every session, and the shared embedder virtualenv when no other Panoply piece still uses it. It leaves behind, and names:
+Uninstall removes the withheld passages from every session, and the shared embedder virtualenv unless another Panoply piece still uses it. It leaves behind, and names:
 
 - **`~/.grille`**, your settings. `rm -r ~/.grille` removes them.
 - **Grille's embedder overrides**, the `grille` section of `~/.panoply/config.json`, which the other pieces read too. Remove that section by hand.

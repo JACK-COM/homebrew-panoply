@@ -13,7 +13,7 @@ Is the following sequence familiar?
 
 1. You give your agent a rule, such as "never recommend a product without saying who it is for".
 2. The agent checks its own work against the rule and says it passed.
-3. You find a sentence that breaks the rule, and have no way to know how many others slipped through.
+3. You find a sentence that breaks the rule, and cannot know how many others slipped through.
 
 `Augur` turns a rule like that into a typed question, asks it of a model built to answer questions instead of writing text, and returns a number. Then it measures that number against examples you labelled yourself, so you know how far to trust it.
 
@@ -35,8 +35,8 @@ Is the following sequence familiar?
 <summary><b>When not to use it</b></summary>
 
 - **The rule cannot be phrased as a literal yes-or-no, a choice, or a position on a scale.** A model reads the question literally, so a rule that needs judgment across a whole document is one Augur cannot see.
-- **Something must succeed because of the answer.** Augur informs and never blocks. A backend that cannot answer, through a network outage, a missing key or a model that fails to load, makes it unavailable, so anything that must work has to work without it.
-- **You want text back.** Augur returns numbers only: it cannot rewrite, summarise, fetch or read across documents.
+- **Something must succeed because of the answer.** Augur informs and never blocks. A backend that cannot answer, through a network outage, a missing key, or a model that fails to load, makes Augur unavailable. Anything that must work has to work without it.
+- **You want text back.** Augur returns numbers only: it cannot rewrite, summarise, fetch, or read across documents.
 
 </details>
 
@@ -53,14 +53,14 @@ brew install jack-com/panoply/augur
 > [!IMPORTANT]
 > Spell the formula in full. Homebrew has an unrelated app called `augur`, and `brew install augur` installs that instead.
 
-Then run **`augur configure backend`**. It asks where your model runs and which model to use, then asks that model one real question and saves it only if it answers. Before it saves a backend that runs a program, sends your text off this machine or sends a key, it says which and waits for you to type `yes`.
+Then run **`augur configure backend`**. It asks where your model runs and which model to use, then asks that model one real question and saves it only if it answers. Before it saves a backend that runs a program, sends your text off this machine, or sends a key, it says which and waits for you to type `yes`.
 
-Or say to your agent: **"Run `augur help install` and follow it."** The agent checks the install, sets up the backend you choose, proves it answers, and reports back in five lines or fewer. It sets up a keyless model on your own machine, such as Ollama's, by itself. Any other backend, and a key, stays your step: the agent gives you the command, and you run it in your own terminal, type `yes`, and type the key into the prompt.
+Or say to your agent: **"Run `augur help install` and follow it."** The agent checks the install, sets up the backend you choose, proves it answers, and reports back in five lines or fewer. It sets up a keyless model on your own machine, such as Ollama's, by itself. Any other backend, and a key, stays your step. The agent gives you the command; you run it in your own terminal, type `yes`, and type the key into the prompt.
 
 Augur needs a **backend**: the decision model that answers its questions. You choose one of four:
 
 - **`jev`**, [TypeSafe](https://typesafe.ai)'s hosted model, is the default. It needs a TypeSafe API key and a network connection, and it is billed per input token.
-- **A model Ollama serves**, such as [Nimble](https://ollama.com/library/nimble), runs on your own machine with no key and no bill. It speaks the same API as `jev`, so `augur configure backend` finds the decision models you have pulled and sets one up. See [Local, with Ollama](make-it-yours.md#local-with-ollama).
+- **A model Ollama serves**, such as [Nimble](https://ollama.com/library/nimble), runs on your own machine, keyless and free. It speaks the same API as `jev`, so `augur configure backend` finds the decision models you have pulled and sets one up. See [Local, with Ollama](make-it-yours.md#local-with-ollama).
 - **`laya`**, Convai's open-weight model, also runs on your own machine. It is a base to train on your own examples, and answers poorly until you do. See [Set up `laya`](make-it-yours.md#set-up-laya).
 - **Your own model**, local or hosted, through a small script Augur runs. See [Bring your own model](make-it-yours.md#bring-your-own-model).
 
@@ -70,14 +70,14 @@ Only a hosted model needs a key.
 
 The steps your agent follows are written out in [INSTALL-augur.md](https://github.com/JACK-COM/augur/blob/main/src/augur/INSTALL-augur.md). In short:
 
-1. **Get the command.** Homebrew as above, or `uv tool install git+https://github.com/JACK-COM/augur`. Run `augur selftest`, which needs no network and no key.
+1. **Get the command.** Homebrew as above, or `uv tool install git+https://github.com/JACK-COM/augur`. Run `augur selftest`, which does not need a network or a key.
 2. **Set up your backend.**
    * **`jev`:** store your TypeSafe key:
      ```sh
      augur configure backend jev --store-key
      ```
      On macOS, `security` prompts for the key and keeps it in the keychain, so it never reaches your shell history. Elsewhere, the command prints the `export TYPESAFE_API_KEY=` line for your shell profile. Never put the key in a repository or a settings file.
-   * **Anything else:** run `augur configure backend` and answer its questions, or use the flags in [Backends](make-it-yours.md#backends): [Ollama](make-it-yours.md#local-with-ollama), [`laya`](make-it-yours.md#set-up-laya) and [your own model](make-it-yours.md#bring-your-own-model) each have their command.
+   * **Anything else:** run `augur configure backend` and answer its questions, or use the flags in [Backends](make-it-yours.md#backends): [Ollama](make-it-yours.md#local-with-ollama), [`laya`](make-it-yours.md#set-up-laya), and [your own model](make-it-yours.md#bring-your-own-model) each have their command.
 3. **Change any other setting only if you need to.** See [Customize your installation](make-it-yours.md).
 4. **Check it.** `augur check --live`.
 
@@ -104,7 +104,7 @@ The steps your agent follows are written out in [INSTALL-augur.md](https://githu
 
 ## Everyday use
 
-Augur has no hooks and runs only when something asks it: you, your agent, a script, or another Panoply piece. The usual pattern is a question file kept beside the rule it checks, so the rule and its test change together.
+Augur does not hook into anything and runs only when something asks it: you, your agent, a script, or another Panoply piece. The usual pattern is a question file kept beside the rule it checks, so the rule and its test change together.
 
 ```sh
 augur ask -q rule.json -t "the sentence to check"     # one call; answer returned as JSON
@@ -159,10 +159,10 @@ Every failure prints one line starting `unavailable:` and exits with code 3. Bad
 | `the key was confirmed for …, not …` | The entry's key has not been confirmed for the host it names, such as an entry written by hand. | Run the `augur configure backend` command the message names, in your own terminal, and type `yes`. |
 | `network or body: … Connection refused` | Nothing is listening at the backend's `url`. For a local model, Ollama is not running. | Start Ollama, or fix the `url`. |
 | `network or body: …` | Augur could not reach the backend. | Check your connection or proxy. |
-| `HTTP 404: … not found, try pulling it first` | Ollama has no model by the entry's `model` name. | `ollama pull` it, or fix the name. |
+| `HTTP 404: … not found, try pulling it first` | Ollama does not have a model by the entry's `model` name. | `ollama pull` it, or fix the name. |
 | `HTTP 400: … not supported by System One` | The model Ollama was asked for is not a decision model. | Name a decision model in `model`. |
-| `unknown backend …` | The backend named in `augur.json`, `AUGUR_BACKEND` or `--backend` does not exist. | `augur configure backend --list` shows the names. Use one of them, or fix the spelling. |
-| `backend '…' names no type` | A backend of your own does not say how Augur should talk to it. | Add `"type": "systemone"`, `"laya"` or `"command"`, or set it up again with `augur configure backend`. See [Backends](make-it-yours.md#backends). |
+| `unknown backend …` | The backend named in `augur.json`, `AUGUR_BACKEND`, or `--backend` does not exist. | `augur configure backend --list` shows the names. Use one of them, or fix the spelling. |
+| `backend '…' names no type` | A backend of your own does not say how Augur should talk to it. | Add `"type": "systemone"`, `"laya"`, or `"command"`, or set it up again with `augur configure backend`. See [Backends](make-it-yours.md#backends). |
 | `backend '…' is a … backend with no …` | An entry is missing the one key its type requires: `url` or `command`. | Add it. |
 | `command … exited N: …` | Your script failed; the end of the line is the last thing it wrote to stderr. | Pipe it a request by hand and read the whole error. |
 | `command … printed something that is not JSON` | Your script printed text around its answer, or instead of it. | Print only the reply object to stdout, and send logging to stderr. |
@@ -187,6 +187,6 @@ Uninstall removes the local backend's virtualenv, if you made one. It leaves beh
 
 - **Any API key you stored in the keychain**, which uninstall names with the command that removes it, such as `security delete-generic-password -s TYPESAFE_API_KEY`.
 - **Any model you pulled with Ollama**, which `ollama rm` removes.
-- **`~/.augur`**, which holds your settings, your live check and the usage ledger.
+- **`~/.augur`**, which holds your settings, your live check, and the usage ledger.
 - **Your question and items files**, wherever you keep them.
 - **The command itself**, which Homebrew removes. Spell it in full here too, or Homebrew reaches for the unrelated `augur` app.
