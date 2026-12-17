@@ -61,7 +61,7 @@ The steps your agent follows are written out in [INSTALL-grille.md](https://gith
 1. **Get the command.** Homebrew as [above](#easy-let-your-agent-do-it), or `uv tool install git+https://github.com/JACK-COM/grille` with poppler from your package manager. Run `grille selftest`, which does not need a network.
 2. **Give it an embedder**, so it ranks pages by meaning. Grille shares Locket's; see [Ranking](make-it-yours.md#ranking).
 3. **Choose a relay for `--decipher`, or turn it off.** Until you do, every command prints a one-line reminder. See [The relay](make-it-yours.md#the-relay).
-4. **Install `Augur`, if you want `--score` or `--decipher`.** It is Grille's default scorer, and `--decipher` withholds every page a scorer has not cleared. See [The scorer](make-it-yours.md#the-scorer).
+4. **Install `Augur` 0.9.4 or later, if you want `--score` or `--decipher`.** It is Grille's default scorer, and `--decipher` withholds every page a scorer has not cleared. See [The scorer](make-it-yours.md#the-scorer).
 5. **Check it.** `grille check`.
 
 ## The first five minutes
@@ -155,6 +155,7 @@ Start with `grille check`. Each line names one part.
 | `pdftoppm: missing` | Only `--render` needs it. | Same as above. |
 | `embedder: none reachable` | `sift` ranks by shared words and misses a page that answers in other words. | [Ranking](make-it-yours.md#ranking). |
 | `score: augur …: not on PATH` | `--score` marks every page unscored, and `--decipher` withholds every page. The pattern screen still runs. | `brew install jack-com/panoply/augur`, or [use another scorer](make-it-yours.md#the-scorer). |
+| `score: augur unavailable on N of N pages (exit 3: unavailable: unknown backend 'jev-1.16' …)` | Your Augur is older than 0.9.4, which added the backend Grille scores on. Every page is unscored, and `--decipher` withholds every page. | `brew upgrade jack-com/panoply/augur`. |
 | `score: … unscored, …` | Your scorer's threshold is not set yet, so `--score` withholds nothing and `--decipher` withholds every page. | `grille calibrate` with `--write`, in your own terminal. See [The scorer](make-it-yours.md#the-scorer). |
 | `relay: --decipher is not set up` | You have not named a chat model, and every run reminds you. | `grille configure relay --detect`, or `--off`. See [The relay](make-it-yours.md#the-relay). |
 | A misspelled key in `grille.json` | A setting is not in effect. | Fix the key it names. |
@@ -167,10 +168,10 @@ Two things `check` cannot see:
 ## Upgrade
 
 ```sh
-brew update && brew upgrade jack-com/panoply/grille && grille migrate
+brew update && brew upgrade jack-com/panoply/grille jack-com/panoply/augur && grille migrate
 ```
 
-`grille migrate` finishes whatever a release needs from your machine. It does nothing when nothing is pending, so run it after every upgrade.
+Upgrade Augur with Grille: the default scorer needs the Augur release that came out beside it. `grille migrate` finishes whatever a release needs from your machine. It does nothing when nothing is pending, so run it after every upgrade.
 
 ## Uninstall
 
