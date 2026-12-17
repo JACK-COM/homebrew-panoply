@@ -42,17 +42,18 @@ Each backend is a named entry under `backends` in `augur.json`, and its `type` i
 - **`laya`** is Convai's open-weight model, run on your machine by a worker Augur starts. See [Set up `laya`](#set-up-laya).
 - **`command`** is any other model, through a short script you write. See [Bring your own model](#bring-your-own-model).
 
-Augur ships two entries of its own, `jev` and `laya`, in a `defaults.json` of the same shape as your `augur.json`. Abridged:
+Augur ships three entries of its own, `jev`, `jev-1.16` and `laya`, in a `defaults.json` of the same shape as your `augur.json`. Abridged:
 
 ```json
 {"backend": "jev",
  "backends": {
    "jev":  {"type": "systemone", "url": "https://api.typesafe.ai/v1/systemone", "model": "jev-1.13.0",
             "keychain_service": "TYPESAFE_API_KEY", "env_key": "TYPESAFE_API_KEY"},
+   "jev-1.16": {"type": "systemone", "model": "jev-1.16.0"},
    "laya": {"type": "laya", "checkpoint": "convaiinnovations/laya"}}}
 ```
 
-Your `augur.json` merges over them by one rule. An entry with a shipped name changes only the keys you set, and an entry with a new name is a new backend. An entry that names a different `type` from the shipped one replaces it whole. `augur configure backend` follows the same rule: `augur configure backend nimble --timeout 120` changes one key and keeps the rest.
+`jev` stays the default; `jev-1.16` is there for a caller that measured its own threshold on it, as Grille did. Your `augur.json` merges over them by one rule. An entry with a shipped name changes only the keys you set, and an entry with a new name is a new backend. An entry that names a different `type` from the shipped one replaces it whole. `augur configure backend` follows the same rule: `augur configure backend nimble --timeout 120` changes one key and keeps the rest.
 
 ### Choose a backend
 
