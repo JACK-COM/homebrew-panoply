@@ -7,7 +7,6 @@ class Augur < Formula
   sha256 "227fc79ed6d7955691097bc067b11da771e87243e213f09dacd9b72fd848c029"
   license "MIT"
 
-  depends_on "numpy"
   depends_on "python@3.14"
 
   def install
