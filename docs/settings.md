@@ -40,7 +40,7 @@ Pass `default` as a value to remove a key, so the next layer down applies again.
 | `embed`: the embedder that ranks by meaning | Locket, Grille | [Locket](locket/make-it-yours.md#the-embedder), [Grille](grille/make-it-yours.md) |
 | `languages`: the languages ast-grep reads beyond the built-in ones | Gage | [Gage](gage/make-it-yours.md#add-a-language) |
 
-The environment variables that beat `embed` are `MEMFIND_MODEL`, `OLLAMA_HOST`, `MEMFIND_NO_AUTOSTART=1`, and `PANOPLY_VENV` (then the older `LOCKET_VENV`). `PANOPLY_CONFIG` names a different settings file, for a test or a second setup.
+The environment variables that beat `embed` are `MEMFIND_MODEL`, `OLLAMA_HOST`, `MEMFIND_NO_AUTOSTART=1`, and `PANOPLY_VENV`. `PANOPLY_CONFIG` names a different settings file, for a test or a second setup.
 
 `languages` lives at the top level only, and `gage languages add` always writes it there. A language row describes a grammar, which reads the same for every piece, so pieces never keep their own copy.
 
