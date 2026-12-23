@@ -253,11 +253,12 @@ Rows live in a `triggers.json` at the root of a store. This row asks a question 
 
 Rows in Claude Code's `~/.claude`, Codex's `~/.codex`, or Hermes's `~/.hermes` fire everywhere on that host. Rows in any other store fire only when the agent is working inside that store's folder.
 
-Keep the list short. A file runs 12 rows at most by default, because a question the agent sees on every call is a question it learns to skim. Write a row for a mistake that has already happened, not for one you can imagine.
+Keep the list short. A file runs 12 rows at most by default, because a question the agent sees on every call is a question it learns to skim. Write a row for a mistake that has already happened, not for one you can imagine. `locket trigger stats` shows how often each row has fired and when it last did, so a row that has gone quiet for months is easy to spot and retire.
 
 ```sh
 locket trigger check      # checks your rows for mistakes, and that each owner file exists
 locket trigger schema     # every key a row can take, with what it does
+locket trigger stats      # each row's fires over the last 30 days, or --days N
 locket help trigger       # how triggers work
 ```
 
