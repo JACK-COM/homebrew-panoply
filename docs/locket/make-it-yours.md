@@ -144,10 +144,10 @@ Locket uses the first of these that responds:
    ```sh
    py="$(head -1 "$(brew --prefix locket)/libexec/locket.py" | cut -c3-)"
    "$py" -m venv ~/.panoply/venv
-   ~/.panoply/venv/bin/python -m pip install onnxruntime 'tokenizers<1'
+   ~/.panoply/venv/bin/python -m pip install onnxruntime 'tokenizers>=1,<2'
    ```
    `locket doctor` names a virtualenv built by the wrong Python, with the command that rebuilds it.
-   The model downloads into the virtualenv on first use, about 314 MB. A virtualenv made for `fastembed` already holds both packages; `locket doctor` names the fix when its tokenizers is 1.0 or later. If your network blocks huggingface.co, `locket doctor` lists each model file's address and the exact path to place it at, so you can download them on another machine and copy them across.
+   The model downloads into the virtualenv on first use, about 314 MB. A virtualenv made earlier can hold a tokenizers older than 1.0; `locket doctor` names the command that upgrades it. Do not share the virtualenv with `fastembed`, which requires a tokenizers below 1.0. If your network blocks huggingface.co, `locket doctor` lists each model file's address and the exact path to place it at, so you can download them on another machine and copy them across.
 3. **Word overlap**, when neither answers. Locket says so in its output.
 
 `locket embedder` shows which one answers on this machine. After any change, run `locket index all` to read your stores again.
