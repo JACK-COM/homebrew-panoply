@@ -111,7 +111,7 @@ Every part of every page is one call to your scorer, and Grille prints the count
 
 ## The relay
 
-`--decipher` hands the screened pages to a chat model you choose, which returns only the lines that answer the question. Grille then keeps a line only if it appears word for word on the page, so the model cannot put words in the page's mouth. A tag the model adds after a line is set aside before the check, and only its page or chunk number is printed back, such as `[page 4]`. The screen and the scorer always run first, so the model never reads a withheld passage, nor a page the scorer did not clear. If the relay fails, `fetch --decipher` exits 5 and returns nothing undeciphered.
+`--decipher` hands the screened pages to a chat model you choose, which returns only the lines that answer the question. Grille then keeps a line only if it appears word for word on the page, so the model cannot put words in the page's mouth. A tag the model adds after a line is set aside before the check, and only its page or chunk number is printed back, such as `[page 4]`. If you ask several questions at once, Grille adds that it cannot tell which of them the lines answer, so check each one. The screen and the scorer always run first, so the model never reads a withheld passage, nor a page the scorer did not clear. If the relay fails, `fetch --decipher` exits 5 and returns nothing undeciphered.
 
 Grille ships without a model, and reminds you on every run until you choose one or turn `--decipher` off.
 
